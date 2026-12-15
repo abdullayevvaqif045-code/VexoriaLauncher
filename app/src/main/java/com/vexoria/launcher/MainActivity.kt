@@ -134,11 +134,16 @@ private fun AuthScreen(onContinue: () -> Unit) {
 private fun LauncherHome(onLogout: () -> Unit) {
     var selected by remember { mutableStateOf("Home") }
     var selectedServer by remember { mutableStateOf("play.vexoriamc.xyz") }
-    val sections = listOf("Home", "Servers", "Versions", "Mods", "Skins", "Settings")
+    var modSearch by remember { mutableStateOf("") }
+    var modCategory by remember { mutableStateOf("Hamısı") }
+    val sections = listOf("Home", "Servers", "Versions", "Mods", "Skins", "Capes", "Controls", "Performance", "Settings")
+    val scroll = rememberScrollState()
+
     Row(Modifier.fillMaxSize().background(Night)) {
         NavigationRail(containerColor = Panel, contentColor = Color.White) {
-            Spacer(Modifier.height(18.dp))
-            Text("V", color = Purple, fontSize = 25.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(18.dp))
+            Spacer(Modifier.height(12.dp))
+            Text("V", color = Purple, fontSize = 25.sp, fontWeight = FontWeight.Black,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp))
             sections.forEach { item ->
                 NavigationRailItem(
                     selected = selected == item,
@@ -150,105 +155,278 @@ private fun LauncherHome(onLogout: () -> Unit) {
                                 "Versions" -> Icons.Default.Extension
                                 "Mods" -> Icons.Default.GridView
                                 "Skins" -> Icons.Default.Face
+                                "Capes" -> Icons.Default.Layers
+                                "Controls" -> Icons.Default.Gamepad
+                                "Performance" -> Icons.Default.Speed
                                 "Settings" -> Icons.Default.Settings
                                 else -> Icons.Default.Home
                             }, contentDescription = item
                         )
                     },
-                    label = { Text(item, fontSize = 10.sp) }
+                    label = { Text(item, fontSize = 9.sp) }
                 )
             }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onLogout) { Icon(Icons.Default.Logout, "Çıxış") }
         }
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(24.dp)) {
+
+        Column(
+            Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll).padding(20.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("VEXORIA", color = Purple, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-                    Text("Minecraft Java Launcher", color = Muted, fontSize = 12.sp)
+                    Text("VEXORIA", color = Purple, fontWeight = FontWeight.Black, letterSpacing = 3.sp, fontSize = 20.sp)
+                    Text("Minecraft Java Launcher", color = Muted, fontSize = 11.sp)
                 }
-                IconButton(onClick = onLogout) { Icon(Icons.Default.Logout, "Çıxış") }
+                Surface(shape = RoundedCornerShape(50), color = Color(0xFF302047)) {
+                    Row(Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Person, null, tint = Purple, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("Oyunçu", fontSize = 11.sp)
+                    }
+                }
             }
-            Spacer(Modifier.height(28.dp))
-            Text("Salam, oyunçu!", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text("Macərana hazırlaş.", color = Muted)
             Spacer(Modifier.height(24.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Panel)
-            ) {
-                Column(Modifier.padding(20.dp)) {
-                    Text("AVTOMATİK AÇILIŞ SERVERİ", color = Purple, fontSize = 10.sp, letterSpacing = 1.5.sp)
-                    Spacer(Modifier.height(6.dp))
-                    Text("Dünyanın ən qəşəng serveri", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text("play.vexoriamc.xyz", color = Muted, fontSize = 13.sp)
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = { selected = "Servers" }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.Dns, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Server seç")
-                    }
-                    Text("Seçilmiş server: $selectedServer", color = Muted, fontSize = 11.sp)
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Panel)
-            ) {
-                Column(Modifier.padding(22.dp)) {
-                    Text("MINECRAFT JAVA", color = Purple, fontSize = 11.sp, letterSpacing = 2.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Oyun hələ quraşdırılmayıb", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Növbəti mərhələdə versiya seçimi və oyun mühərriki əlavə olunacaq.", color = Muted, fontSize = 13.sp)
-                    Spacer(Modifier.height(18.dp))
-                    Button(onClick = { selected = "Versions" }) {
-                        Icon(Icons.Default.Download, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Versiyalara bax")
-                    }
-                }
-            }
-            Spacer(Modifier.height(22.dp))
-            Text(selected.uppercase(), color = Purple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Spacer(Modifier.height(10.dp))
-            if (selected == "Servers") {
-                Text("Server siyahısı", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(12.dp))
-                listOf("play.vexoriamc.xyz", "oyna.vexoriamc.xyz").forEach { address ->
+
+            when (selected) {
+                "Home" -> {
+                    Text("Salam, oyunçu!", fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                    Text("Macərana hazırlaş.", color = Muted)
+                    Spacer(Modifier.height(20.dp))
                     Card(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (selectedServer == address) Color(0xFF302047) else Panel
-                        ),
-                        onClick = { selectedServer = address }
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(25.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF241638))
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Dünyanın ən qəşəng serveri", fontWeight = FontWeight.Bold)
-                                Text(address, color = Muted, fontSize = 12.sp)
+                        Column(Modifier.padding(22.dp)) {
+                            Text("VEXORIA NETWORK", color = Color(0xFFD6B7FF), fontSize = 10.sp, letterSpacing = 2.sp)
+                            Spacer(Modifier.height(7.dp))
+                            Text("Dünyanın ən qəşəng serveri", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                            Text("play.vexoriamc.xyz", color = Muted, fontSize = 13.sp)
+                            Spacer(Modifier.height(15.dp))
+                            Button(onClick = { selected = "Servers" }, modifier = Modifier.fillMaxWidth()) {
+                                Icon(Icons.Default.PlayArrow, null)
+                                Spacer(Modifier.width(7.dp))
+                                Text("Serverlərə bax")
                             }
-                            if (selectedServer == address) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = "Seçilib", tint = Purple)
+                            Text("İlkin server: $selectedServer", color = Muted, fontSize = 11.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Panel)
+                    ) {
+                        Column(Modifier.padding(20.dp)) {
+                            Text("OYUN", color = Purple, fontSize = 10.sp, letterSpacing = 2.sp)
+                            Spacer(Modifier.height(7.dp))
+                            Text("Minecraft Java hələ quraşdırılmayıb", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("Versiya seçimi və oyun mühərriki növbəti mərhələdə qoşulacaq.", color = Muted, fontSize = 12.sp)
+                            Spacer(Modifier.height(13.dp))
+                            Button(onClick = { selected = "Versions" }) {
+                                Icon(Icons.Default.Download, null)
+                                Spacer(Modifier.width(7.dp))
+                                Text("Versiya seç")
                             }
                         }
                     }
+                    Spacer(Modifier.height(20.dp))
+                    Text("SÜRƏTLİ KEÇİD", color = Purple, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                    Spacer(Modifier.height(10.dp))
+                    val shortcuts = listOf(
+                        "Mods" to Icons.Default.GridView,
+                        "Skins" to Icons.Default.Face,
+                        "Capes" to Icons.Default.Layers,
+                        "Performance" to Icons.Default.Speed
+                    )
+                    shortcuts.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            pair.forEach { (name, icon) ->
+                                Card(
+                                    modifier = Modifier.weight(1f).padding(bottom = 10.dp),
+                                    onClick = { selected = name },
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Panel)
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                                        Icon(icon, null, tint = Purple)
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(name, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
                 }
-                Text("İlkin server play.vexoriamc.xyz olaraq seçilib. Real qoşulma Minecraft mühərriki əlavə ediləndən sonra aktiv olacaq.", color = Muted, fontSize = 12.sp)
+
+                "Servers" -> {
+                    PageHeading("Serverlər", "İstədiyin Vexoria serverini seç.")
+                    listOf("play.vexoriamc.xyz", "oyna.vexoriamc.xyz").forEach { address ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 11.dp),
+                            onClick = { selectedServer = address },
+                            shape = RoundedCornerShape(19.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (selectedServer == address) Color(0xFF302047) else Panel
+                            )
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Dns, null, tint = Purple)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("Dünyanın ən qəşəng serveri", fontWeight = FontWeight.Bold)
+                                    Text(address, color = Muted, fontSize = 12.sp)
+                                }
+                                if (selectedServer == address) Icon(Icons.Default.CheckCircle, null, tint = Purple)
+                            }
+                        }
+                    }
+                    InfoNote("İlkin server play.vexoriamc.xyz seçilib. Real qoşulma Minecraft mühərriki əlavə ediləndən sonra aktiv olacaq.")
+                }
+
+                "Versions" -> {
+                    PageHeading("Versiyalar", "Minecraft Java versiyanı idarə et.")
+                    FeatureCard("Versiya kataloqu", "Release, Snapshot və köhnə versiyalar üçün siyahı hazırlanacaq.", Icons.Default.Extension)
+                    FeatureCard("Quraşdırılmış versiyalar", "Endirilmiş oyun profilləri burada görünəcək.", Icons.Default.Folder)
+                }
+
+                "Mods" -> {
+                    PageHeading("Mod mərkəzi", "Modlarını axtar və kateqoriyalara görə seç.")
+                    OutlinedTextField(
+                        value = modSearch, onValueChange = { modSearch = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Mod axtar") },
+                        leadingIcon = { Icon(Icons.Default.Search, null) },
+                        shape = RoundedCornerShape(15.dp)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf("Hamısı", "Modrinth", "CurseForge").forEach { category ->
+                            FilterChip(
+                                selected = modCategory == category,
+                                onClick = { modCategory = category },
+                                label = { Text(category, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    FeatureCard("Mod kataloqu", "Axtarış: ${modSearch.ifBlank { "bütün modlar" }} · Mənbə: $modCategory. Canlı Modrinth və CurseForge nəticələri üçün API bağlantısı lazımdır.", Icons.Default.GridView)
+                    InfoNote("Modları təhlükəsiz endirmək və quraşdırmaq üçün kataloq API-si və Minecraft fayl idarəetməsi qoşulmalıdır.")
+                }
+
+                "Skins" -> {
+                    PageHeading("Skin studiyası", "Minecraft personajının görünüşünü dəyiş.")
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Panel)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                Modifier.size(112.dp).background(
+                                    Brush.linearGradient(listOf(Color(0xFF4B2A70), Color(0xFF21162F))),
+                                    RoundedCornerShape(22.dp)
+                                ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(66.dp))
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text("Skin önizləməsi", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Seçilmiş skin burada görünəcək.", color = Muted, fontSize = 12.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    FeatureCard("Skin qalereyası", "Öz skinlərini və hazır skinləri burada saxla.", Icons.Default.Collections)
+                    FeatureCard("Skin yüklə", "PNG skin faylı seçmə funksiyası əlavə olunacaq.", Icons.Default.FileUpload)
+                }
+
+                "Capes" -> {
+                    PageHeading("Pelerinlər", "Personajına pelerin görünüşü əlavə et.")
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Panel)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.Layers, null, tint = Purple, modifier = Modifier.size(58.dp))
+                            Spacer(Modifier.height(10.dp))
+                            Text("Pelerin önizləməsi", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Seçilmiş pelerin burada göstəriləcək.", color = Muted, fontSize = 12.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    FeatureCard("Pelerin qalereyası", "Mövcud pelerinləri seçmək üçün qalereya hazırlanacaq.", Icons.Default.Collections)
+                    FeatureCard("Pelerin əlavə et", "Pelerin faylı və hesab dəstəyi qoşulandan sonra aktiv olacaq.", Icons.Default.AddPhotoAlternate)
+                }
+
+                "Controls" -> {
+                    PageHeading("İdarəetmə", "Mobil oyun idarəetməsini tənzimlə.")
+                    FeatureCard("Düymə düzülüşü", "Ekran düymələrinin yeri və ölçüsü üçün redaktor hazırlanacaq.", Icons.Default.Gamepad)
+                    FeatureCard("Joystick və toxunma", "Mobil idarəetmə profilləri əlavə olunacaq.", Icons.Default.TouchApp)
+                }
+
+                "Performance" -> {
+                    PageHeading("FPS və performans", "Telefonuna uyğun oyun parametrləri.")
+                    FeatureCard("Yaddaş (RAM)", "Yaddaş limiti seçimi oyun mühərriki inteqrasiyası ilə aktivləşəcək.", Icons.Default.Memory)
+                    FeatureCard("Qrafika", "Render məsafəsi, qrafika və effekt profilləri əlavə olunacaq.", Icons.Default.Tune)
+                    FeatureCard("Sürətli profil", "Aşağı gecikmə və daha yüngül qrafika profili hazırlanacaq.", Icons.Default.Speed)
+                }
+
+                else -> {
+                    PageHeading("Ayarlar", "Vexoria Launcher parametrləri.")
+                    FeatureCard("Görünüş", "Qaranlıq bənövşəyi Vexoria mövzusu.", Icons.Default.Palette)
+                    FeatureCard("Hesab", "Sayt hesabı ilə giriş sistemi backend hazır olduqda qoşulacaq.", Icons.Default.Person)
+                    FeatureCard("Haqqında", "Vexoria Launcher · ilkin versiya.", Icons.Default.Info)
+                    OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Logout, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Hesabdan çıx")
+                    }
+                }
             }
-            val detail = when (selected) {
-                "Servers" -> "Server seçimi"
-                "Versions" -> "Minecraft Java versiyalarının siyahısı növbəti mərhələdə qoşulacaq."
-                "Mods" -> "Modrinth və CurseForge kataloqu hazırlanacaq."
-                "Skins" -> "Skin seçimi və profil görünüşü hazırlanacaq."
-                "Settings" -> "Yaddaş, Java və FPS parametrləri əlavə olunacaq."
-                else -> "Vexoria Launcher-in ilkin idarəetmə paneli."
+            Spacer(Modifier.height(28.dp))
+            Text("VEXORIA LAUNCHER • İLKİN İNTERFEYS", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+        }
+    }
+}
+
+@Composable
+private fun PageHeading(title: String, subtitle: String) {
+    Text(title, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(4.dp))
+    Text(subtitle, color = Muted, fontSize = 13.sp)
+    Spacer(Modifier.height(20.dp))
+}
+
+@Composable
+private fun FeatureCard(title: String, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 11.dp),
+        shape = RoundedCornerShape(19.dp),
+        colors = CardDefaults.cardColors(containerColor = Panel)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = Purple, modifier = Modifier.size(27.dp))
+            Spacer(Modifier.width(13.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text(description, color = Muted, fontSize = 12.sp)
             }
-            Text(detail, color = Muted, fontSize = 14.sp)
+        }
+    }
+}
+
+@Composable
+private fun InfoNote(message: String) {
+    Surface(color = Color(0xFF211A2D), shape = RoundedCornerShape(14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Info, null, tint = Purple, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(9.dp))
+            Text(message, color = Muted, fontSize = 11.sp)
         }
     }
 }
