@@ -155,7 +155,6 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
 }
 
 
-@Composable
 private suspend fun adminRequest(path: String, method: String = "GET", token: String? = null, body: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
     if (ADMIN_API_BASE_URL.isBlank()) throw IllegalStateException("Admin API ünvanı hələ konfiqurasiya edilməyib.")
     val connection = (URL(ADMIN_API_BASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection)
@@ -292,13 +291,13 @@ private fun AdminThemePanel(token: String, onLogout: () -> Unit) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(admin.optString("username"), fontWeight = FontWeight.Bold)
-                                Text("\${admin.optString("minecraft_name")} · \${admin.optString("role")}", color = Muted, fontSize = 11.sp)
+                                Text(admin.optString("minecraft_name") + " · " + admin.optString("role"), color = Muted, fontSize = 11.sp)
                             }
                             if (admin.optString("role") != "OWNER") {
                                 TextButton(onClick = {
                                     scope.launch {
                                         try {
-                                            adminRequest("/api/admins/\${admin.optInt("id")}", "DELETE", token)
+                                            adminRequest("/api/admins/" + admin.optInt("id"), "DELETE", token)
                                             admins = admins.filterNot { it.optInt("id") == admin.optInt("id") }
                                             message = "Admin silindi."
                                         } catch (e: Exception) { message = e.message ?: "Admin silinmədi." }
