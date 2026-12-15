@@ -133,7 +133,8 @@ private fun AuthScreen(onContinue: () -> Unit) {
 @Composable
 private fun LauncherHome(onLogout: () -> Unit) {
     var selected by remember { mutableStateOf("Home") }
-    val sections = listOf("Home", "Versions", "Mods", "Skins", "Settings")
+    var selectedServer by remember { mutableStateOf("play.vexoriamc.xyz") }
+    val sections = listOf("Home", "Servers", "Versions", "Mods", "Skins", "Settings")
     Row(Modifier.fillMaxSize().background(Night)) {
         NavigationRail(containerColor = Panel, contentColor = Color.White) {
             Spacer(Modifier.height(18.dp))
@@ -145,6 +146,7 @@ private fun LauncherHome(onLogout: () -> Unit) {
                     icon = {
                         Icon(
                             when (item) {
+                                "Servers" -> Icons.Default.Dns
                                 "Versions" -> Icons.Default.Extension
                                 "Mods" -> Icons.Default.GridView
                                 "Skins" -> Icons.Default.Face
@@ -174,6 +176,26 @@ private fun LauncherHome(onLogout: () -> Unit) {
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = Panel)
             ) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("AVTOMATİK AÇILIŞ SERVERİ", color = Purple, fontSize = 10.sp, letterSpacing = 1.5.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Dünyanın ən qəşəng serveri", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text("play.vexoriamc.xyz", color = Muted, fontSize = 13.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = { selected = "Servers" }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Dns, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Server seç")
+                    }
+                    Text("Seçilmiş server: $selectedServer", color = Muted, fontSize = 11.sp)
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Panel)
+            ) {
                 Column(Modifier.padding(22.dp)) {
                     Text("MINECRAFT JAVA", color = Purple, fontSize = 11.sp, letterSpacing = 2.sp)
                     Spacer(Modifier.height(8.dp))
@@ -190,7 +212,36 @@ private fun LauncherHome(onLogout: () -> Unit) {
             Spacer(Modifier.height(22.dp))
             Text(selected.uppercase(), color = Purple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Spacer(Modifier.height(10.dp))
+            if (selected == "Servers") {
+                Text("Server siyahısı", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(12.dp))
+                listOf("play.vexoriamc.xyz", "oyna.vexoriamc.xyz").forEach { address ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (selectedServer == address) Color(0xFF302047) else Panel
+                        ),
+                        onClick = { selectedServer = address }
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Dünyanın ən qəşəng serveri", fontWeight = FontWeight.Bold)
+                                Text(address, color = Muted, fontSize = 12.sp)
+                            }
+                            if (selectedServer == address) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = "Seçilib", tint = Purple)
+                            }
+                        }
+                    }
+                }
+                Text("İlkin server play.vexoriamc.xyz olaraq seçilib. Real qoşulma Minecraft mühərriki əlavə ediləndən sonra aktiv olacaq.", color = Muted, fontSize = 12.sp)
+            }
             val detail = when (selected) {
+                "Servers" -> "Server seçimi"
                 "Versions" -> "Minecraft Java versiyalarının siyahısı növbəti mərhələdə qoşulacaq."
                 "Mods" -> "Modrinth və CurseForge kataloqu hazırlanacaq."
                 "Skins" -> "Skin seçimi və profil görünüşü hazırlanacaq."
