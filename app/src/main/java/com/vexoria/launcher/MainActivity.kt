@@ -100,22 +100,22 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text(when (language) { AppLanguage.ENGLISH -> "Sign in"; AppLanguage.AZERBAIJANI -> "Hesabına daxil ol"; AppLanguage.TURKISH -> "Hesabına giriş yap" }, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Text(when (language) { AppLanguage.ENGLISH -> "Use the account you registered on the Vexoria website."; AppLanguage.AZERBAIJANI -> "Vexoria saytında qeydiyyatdan keçdiyin hesabı istifadə et."; AppLanguage.TURKISH -> "Vexoria sitesinde kayıt olduğun hesabı kullan." }, color = Muted, fontSize = 13.sp)
+                    Text(when (language) { AppLanguage.ENGLISH -> "Sign in"; AppLanguage.Azerbaijan -> "Hesabına daxil ol"; AppLanguage.Turkish -> "Hesabına giriş yap" }, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text(when (language) { AppLanguage.ENGLISH -> "Use the account you registered on the Vexoria website."; AppLanguage.Azerbaijan -> "Vexoria saytında qeydiyyatdan keçdiyin hesabı istifadə et."; AppLanguage.Turkish -> "Vexoria sitesinde kayıt olduğun hesabı kullan." }, color = Muted, fontSize = 13.sp)
                     TextButton(onClick = { uriHandler.openUri(VEXORIA_SITE_URL) }, contentPadding = PaddingValues(0.dp)) {
-                        Text(when (language) { AppLanguage.ENGLISH -> "Register at: site.vexoriamc.xyz"; AppLanguage.AZERBAIJANI -> "Qeydiyyat saytı: site.vexoriamc.xyz"; AppLanguage.TURKISH -> "Kayıt ol: site.vexoriamc.xyz" }, color = Purple, fontSize = 12.sp)
+                        Text(when (language) { AppLanguage.ENGLISH -> "Register at: site.vexoriamc.xyz"; AppLanguage.Azerbaijan -> "Qeydiyyat saytı: site.vexoriamc.xyz"; AppLanguage.Turkish -> "Kayıt ol: site.vexoriamc.xyz" }, color = Purple, fontSize = 12.sp)
                     }
                     OutlinedTextField(
                         value = username, onValueChange = { username = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text(when (language) { AppLanguage.ENGLISH -> "Username or email"; AppLanguage.AZERBAIJANI -> "İstifadəçi adı və ya e-poçt"; AppLanguage.TURKISH -> "Kullanıcı adı veya e-posta" }) },
+                        label = { Text(when (language) { AppLanguage.ENGLISH -> "Username or email"; AppLanguage.Azerbaijan -> "İstifadəçi adı və ya e-poçt"; AppLanguage.Turkish -> "Kullanıcı adı veya e-posta" }) },
                         leadingIcon = { Icon(Icons.Default.Person, null) },
                         shape = RoundedCornerShape(14.dp)
                     )
                     OutlinedTextField(
                         value = password, onValueChange = { password = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text(when (language) { AppLanguage.ENGLISH -> "Password"; AppLanguage.AZERBAIJANI -> "Şifrə"; AppLanguage.TURKISH -> "Şifre" }) },
+                        label = { Text(when (language) { AppLanguage.ENGLISH -> "Password"; AppLanguage.Azerbaijan -> "Şifrə"; AppLanguage.Turkish -> "Şifre" }) },
                         leadingIcon = { Icon(Icons.Default.Lock, null) },
                         visualTransformation = PasswordVisualTransformation(),
                         shape = RoundedCornerShape(14.dp)
@@ -126,7 +126,7 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(15.dp)
                     ) {
-                        Text(when (language) { AppLanguage.ENGLISH -> "SIGN IN"; AppLanguage.AZERBAIJANI -> "DAXİL OL"; AppLanguage.TURKISH -> "GİRİŞ YAP" }, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(when (language) { AppLanguage.ENGLISH -> "SIGN IN"; AppLanguage.Azerbaijan -> "DAXİL OL"; AppLanguage.Turkish -> "GİRİŞ YAP" }, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.Default.ArrowForward, null)
                     }
@@ -134,7 +134,7 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text(when (language) { AppLanguage.ENGLISH -> "REGISTRATION IS ONLY ON THE VEXORIA WEBSITE"; AppLanguage.AZERBAIJANI -> "QEYDİYYAT YALNIZ VEXORIA SAYTINDA"; AppLanguage.TURKISH -> "KAYIT SADECE VEXORIA WEB SİTESİNDE" }, color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+            Text(when (language) { AppLanguage.ENGLISH -> "REGISTRATION IS ONLY ON THE VEXORIA WEBSITE"; AppLanguage.Azerbaijan -> "QEYDİYYAT YALNIZ VEXORIA SAYTINDA"; AppLanguage.Turkish -> "KAYIT SADECE VEXORIA WEB SİTESİNDE" }, color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
         }
     }
 }
@@ -425,8 +425,8 @@ private fun LanguagePicker(language: AppLanguage, onLanguageChange: (AppLanguage
 
 private fun sectionLabel(section: String, language: AppLanguage): String = when (language) {
     AppLanguage.ENGLISH -> when (section) { "Home" -> "Home"; "Versions" -> "Versions"; "Mods" -> "Mods"; "Skins" -> "Skins"; "Capes" -> "Capes"; "Controls" -> "Controls"; "Performance" -> "Performance"; else -> "Settings" }
-    AppLanguage.AZERBAIJANI -> when (section) { "Home" -> "Ana səhifə"; "Versions" -> "Versiyalar"; "Mods" -> "Modlar"; "Skins" -> "Skinlər"; "Capes" -> "Pelerinlər"; "Controls" -> "İdarəetmə"; "Performance" -> "Performans"; else -> "Ayarlar" }
-    AppLanguage.TURKISH -> when (section) { "Home" -> "Ana sayfa"; "Versions" -> "Sürümler"; "Mods" -> "Modlar"; "Skins" -> "Skinler"; "Capes" -> "Pelerinler"; "Controls" -> "Kontroller"; "Performance" -> "Performans"; else -> "Ayarlar" }
+    AppLanguage.Azerbaijan -> when (section) { "Home" -> "Ana səhifə"; "Versions" -> "Versiyalar"; "Mods" -> "Modlar"; "Skins" -> "Skinlər"; "Capes" -> "Pelerinlər"; "Controls" -> "İdarəetmə"; "Performance" -> "Performans"; else -> "Ayarlar" }
+    AppLanguage.Turkish -> when (section) { "Home" -> "Ana sayfa"; "Versions" -> "Sürümler"; "Mods" -> "Modlar"; "Skins" -> "Skinler"; "Capes" -> "Pelerinler"; "Controls" -> "Kontroller"; "Performance" -> "Performans"; else -> "Ayarlar" }
 }
 
 @Composable
