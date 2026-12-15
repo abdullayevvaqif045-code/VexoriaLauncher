@@ -29,7 +29,9 @@ private val Night = Color(0xFF090811)
 private val Panel = Color(0xFF171323)
 private val Purple = Color(0xFF9B5CFF)
 private val Muted = Color(0xFFAAA3B8)
-private const val VEXORIA_SITE_URL = "https://site.vexoriamc.xyz"\n\nprivate enum class AppLanguage(val label: String) { ENGLISH("English"), AZERBAIJANI("Azərbaycan"), TURKISH("Türkçe") }
+private const val VEXORIA_SITE_URL = "https://site.vexoriamc.xyz"
+
+private enum class AppLanguage(val label: String) { ENGLISH("English"), AZERBAIJANI("Azərbaycan"), TURKISH("Türkçe") }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,7 +42,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun VexoriaApp() {
-    var isLoggedIn by remember { mutableStateOf(false) }\n    var language by remember { mutableStateOf(AppLanguage.ENGLISH) }
+    var isLoggedIn by remember { mutableStateOf(false) }
+    var language by remember { mutableStateOf(AppLanguage.ENGLISH) }
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Purple,
         background = Night,
@@ -49,8 +52,8 @@ private fun VexoriaApp() {
         onBackground = Color.White,
         onSurface = Color.White
     )) {
-        if (isLoggedIn) LauncherHome(onLogout = { isLoggedIn = false })
-        else AuthScreen(onContinue = { isLoggedIn = true })
+        if (isLoggedIn) LauncherHome(language = language, onLanguageChange = { language = it }, onLogout = { isLoggedIn = false })
+        else AuthScreen(language = language, onLanguageChange = { language = it }, onContinue = { isLoggedIn = true })
     }
 }
 
@@ -82,7 +85,9 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                 Icon(Icons.Default.CatchingPokemon, null, tint = Color.White, modifier = Modifier.size(42.dp))
             }
             Spacer(Modifier.height(18.dp))
-            LanguagePicker(language = language, onLanguageChange = onLanguageChange)\n            Spacer(Modifier.height(14.dp))\n            Text("VEXORIA", fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
+            LanguagePicker(language = language, onLanguageChange = onLanguageChange)
+            Spacer(Modifier.height(14.dp))
+            Text("VEXORIA", fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
             Text("MINECRAFT JAVA LAUNCHER", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
             Spacer(Modifier.height(28.dp))
 
@@ -177,7 +182,9 @@ private fun LauncherHome(language: AppLanguage, onLanguageChange: (AppLanguage) 
                     Text("VEXORIA", color = Purple, fontWeight = FontWeight.Black, letterSpacing = 3.sp, fontSize = 20.sp)
                     Text("Minecraft Java Launcher", color = Muted, fontSize = 11.sp)
                 }
-                LanguagePicker(language = language, onLanguageChange = onLanguageChange)\n                Spacer(Modifier.width(8.dp))\n                Surface(shape = RoundedCornerShape(50), color = Color(0xFF302047)) {
+                LanguagePicker(language = language, onLanguageChange = onLanguageChange)
+                Spacer(Modifier.width(8.dp))
+                Surface(shape = RoundedCornerShape(50), color = Color(0xFF302047)) {
                     Row(Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Person, null, tint = Purple, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(5.dp))
@@ -329,11 +336,7 @@ private fun LauncherHome(language: AppLanguage, onLanguageChange: (AppLanguage) 
                     FeatureCard("Pelerin əlavə et", "Pelerin faylı və hesab dəstəyi qoşulandan sonra aktiv olacaq.", Icons.Default.AddPhotoAlternate)
                 }
 
-                "Controls" -> {
-                    PageHeading("İdarəetmə", "Mobil oyun idarəetməsini tənzimlə.")
-                    FeatureCard("Düymə düzülüşü", "Ekran düymələrinin yeri və ölçüsü üçün redaktor hazırlanacaq.", Icons.Default.Gamepad)
-                    FeatureCard("Joystick və toxunma", "Mobil idarəetmə profilləri əlavə olunacaq.", Icons.Default.TouchApp)
-                }
+                "Controls" -> { ControlsStudio() }
 
                 "Performance" -> {
                     PageHeading("FPS və performans", "Telefonuna uyğun oyun parametrləri.")
@@ -397,4 +400,144 @@ private fun InfoNote(message: String) {
         }
     }
 }
-\n\n@Composable\nprivate fun LanguagePicker(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit) {\n    var expanded by remember { mutableStateOf(false) }\n    Box {\n        OutlinedButton(onClick = { expanded = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp), shape = RoundedCornerShape(12.dp)) {\n            Icon(Icons.Default.Language, contentDescription = "Language", modifier = Modifier.size(16.dp))\n            Spacer(Modifier.width(5.dp))\n            Text(language.label, fontSize = 11.sp, maxLines = 1)\n            Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))\n        }\n        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {\n            AppLanguage.values().forEach { option ->\n                DropdownMenuItem(text = { Text(option.label) }, onClick = { onLanguageChange(option); expanded = false }, leadingIcon = { if (option == language) Icon(Icons.Default.Check, null, tint = Purple) })\n            }\n        }\n    }\n}\n\nprivate fun sectionLabel(section: String, language: AppLanguage): String = when (language) {\n    AppLanguage.ENGLISH -> when (section) { "Home" -> "Home"; "Versions" -> "Versions"; "Mods" -> "Mods"; "Skins" -> "Skins"; "Capes" -> "Capes"; "Controls" -> "Controls"; "Performance" -> "Performance"; else -> "Settings" }\n    AppLanguage.AZERBAIJANI -> when (section) { "Home" -> "Ana səhifə"; "Versions" -> "Versiyalar"; "Mods" -> "Modlar"; "Skins" -> "Skinlər"; "Capes" -> "Pelerinlər"; "Controls" -> "İdarəetmə"; "Performance" -> "Performans"; else -> "Ayarlar" }\n    AppLanguage.TURKISH -> when (section) { "Home" -> "Ana sayfa"; "Versions" -> "Sürümler"; "Mods" -> "Modlar"; "Skins" -> "Skinler"; "Capes" -> "Pelerinler"; "Controls" -> "Kontroller"; "Performance" -> "Performans"; else -> "Ayarlar" }\n}\n
+
+
+@Composable
+private fun LanguagePicker(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp), shape = RoundedCornerShape(12.dp)) {
+            Icon(Icons.Default.Language, contentDescription = "Language", modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(5.dp))
+            Text(language.label, fontSize = 11.sp, maxLines = 1)
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            AppLanguage.values().forEach { option ->
+                DropdownMenuItem(text = { Text(option.label) }, onClick = { onLanguageChange(option); expanded = false }, leadingIcon = { if (option == language) Icon(Icons.Default.Check, null, tint = Purple) })
+            }
+        }
+    }
+}
+
+private fun sectionLabel(section: String, language: AppLanguage): String = when (language) {
+    AppLanguage.ENGLISH -> when (section) { "Home" -> "Home"; "Versions" -> "Versions"; "Mods" -> "Mods"; "Skins" -> "Skins"; "Capes" -> "Capes"; "Controls" -> "Controls"; "Performance" -> "Performance"; else -> "Settings" }
+    AppLanguage.AZERBAIJANI -> when (section) { "Home" -> "Ana səhifə"; "Versions" -> "Versiyalar"; "Mods" -> "Modlar"; "Skins" -> "Skinlər"; "Capes" -> "Pelerinlər"; "Controls" -> "İdarəetmə"; "Performance" -> "Performans"; else -> "Ayarlar" }
+    AppLanguage.TURKISH -> when (section) { "Home" -> "Ana sayfa"; "Versions" -> "Sürümler"; "Mods" -> "Modlar"; "Skins" -> "Skinler"; "Capes" -> "Pelerinler"; "Controls" -> "Kontroller"; "Performance" -> "Performans"; else -> "Ayarlar" }
+}
+
+@Composable
+private fun ControlsStudio() {
+    var layout by remember { mutableStateOf("VEXORIA PRO") }
+    var joystickSize by remember { mutableFloatStateOf(58f) }
+    var buttonSize by remember { mutableFloatStateOf(54f) }
+    var opacity by remember { mutableFloatStateOf(85f) }
+    var selectedButtons by remember { mutableStateOf(setOf("JUMP", "ATTACK", "USE", "SNEAK", "SPRINT", "INVENTORY", "CHAT", "DROP", "SWAP", "PERSPECTIVE")) }
+    val availableButtons = listOf("JUMP", "ATTACK", "USE", "SNEAK", "SPRINT", "INVENTORY", "CHAT", "DROP", "SWAP", "PERSPECTIVE", "PAUSE", "SCREENSHOT")
+    PageHeading("VEXORIA CONTROL LAB", "Joystikini və oyun düymələrini öz üslubunda qur.")
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF211631))) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("TOUCH HUD • LIVE PREVIEW", color = Color(0xFFD7B8FF), fontSize = 10.sp, letterSpacing = 1.5.sp)
+                    Text("Mobil idarəetmə görünüşü", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+                Surface(color = Color(0xFF392454), shape = RoundedCornerShape(30.dp)) {
+                    Text("CUSTOM", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = Color(0xFFE1CCFF), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().height(255.dp).background(Brush.linearGradient(listOf(Color(0xFF29223B), Color(0xFF11101A))), RoundedCornerShape(18.dp)).padding(12.dp)) {
+                Text("VEXORIA • HUD", color = Color(0xFF6F6680), fontSize = 9.sp, modifier = Modifier.align(Alignment.TopCenter))
+                Box(Modifier.align(Alignment.BottomStart).padding(start = 7.dp, bottom = 8.dp)) { JoystickPreview(size = joystickSize.dp) }
+                Column(Modifier.align(Alignment.BottomEnd).padding(end = 5.dp, bottom = 7.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if ("SNEAK" in selectedButtons) HudButton("SNEAK", buttonSize.dp * 0.72f)
+                        if ("SPRINT" in selectedButtons) HudButton("RUN", buttonSize.dp * 0.72f)
+                        if ("JUMP" in selectedButtons) HudButton("JUMP", buttonSize.dp)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if ("INVENTORY" in selectedButtons) HudButton("BAG", buttonSize.dp * 0.72f)
+                        if ("USE" in selectedButtons) HudButton("USE", buttonSize.dp)
+                        if ("ATTACK" in selectedButtons) HudButton("HIT", buttonSize.dp * 1.12f)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        if ("CHAT" in selectedButtons) HudButton("CHAT", buttonSize.dp * 0.58f)
+                        if ("DROP" in selectedButtons) HudButton("DROP", buttonSize.dp * 0.58f)
+                        if ("SWAP" in selectedButtons) HudButton("SWAP", buttonSize.dp * 0.58f)
+                        if ("PERSPECTIVE" in selectedButtons) HudButton("VIEW", buttonSize.dp * 0.58f)
+                    }
+                }
+                Text("PREVIEW ONLY", color = Color(0xFF827A91), fontSize = 8.sp, modifier = Modifier.align(Alignment.TopEnd))
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("Bu, launcher daxilində idarəetmə dizaynının önizləməsidir. Oyunda işləməsi Minecraft mühərrikinə qoşulanda aktivləşəcək.", color = Muted, fontSize = 11.sp)
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    Text("HAZIR DÜZÜLÜŞLƏR", color = Purple, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+    Spacer(Modifier.height(9.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        listOf("VEXORIA PRO", "CLAW", "SIMPLE").forEach { preset -> FilterChip(selected = layout == preset, onClick = { layout = preset }, label = { Text(preset, fontSize = 10.sp) }) }
+    }
+    FeatureCard("Seçilmiş profil: \${layout}", "Özəl HUD düzülüşünü bu profildə saxlamaq funksiyası sonrakı mərhələdə qoşulacaq.", Icons.Default.Tune)
+    Text("DÜYMƏ KİTİ", color = Purple, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+    Text("Önizləmədə göstərmək istədiyin düymələri seç.", color = Muted, fontSize = 11.sp)
+    Spacer(Modifier.height(8.dp))
+    Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+        Column(Modifier.padding(14.dp)) {
+            availableButtons.chunked(3).forEach { group ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    group.forEach { key ->
+                        FilterChip(selected = key in selectedButtons, onClick = { selectedButtons = if (key in selectedButtons) selectedButtons - key else selectedButtons + key }, label = { Text(key, fontSize = 9.sp) }, modifier = Modifier.weight(1f))
+                    }
+                    repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    Text("ÖLÇÜ VƏ ŞƏFFAFLIQ", color = Purple, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+    SettingSlider("Joystick ölçüsü", joystickSize, 42f, 78f, { joystickSize = it }, "\${joystickSize.toInt()}%")
+    SettingSlider("Düymə ölçüsü", buttonSize, 38f, 72f, { buttonSize = it }, "\${buttonSize.toInt()}%")
+    SettingSlider("HUD şəffaflığı", opacity, 25f, 100f, { opacity = it }, "\${opacity.toInt()}%")
+    OutlinedButton(onClick = {
+        layout = "VEXORIA PRO"
+        joystickSize = 58f
+        buttonSize = 54f
+        opacity = 85f
+        selectedButtons = setOf("JUMP", "ATTACK", "USE", "SNEAK", "SPRINT", "INVENTORY", "CHAT", "DROP", "SWAP", "PERSPECTIVE")
+    }, modifier = Modifier.fillMaxWidth()) {
+        Icon(Icons.Default.RestartAlt, null)
+        Spacer(Modifier.width(8.dp))
+        Text("Standart düzülüşü bərpa et")
+    }
+}
+
+@Composable
+private fun JoystickPreview(size: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(size * 1.55f).background(Color(0x553F3650), RoundedCornerShape(100.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size * 1.12f).background(Color(0x664F4562), RoundedCornerShape(100.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(size * 0.62f).background(Brush.linearGradient(listOf(Color(0xFFB889FF), Color(0xFF6C3DB0))), RoundedCornerShape(100.dp)))
+        }
+        Text("✥", color = Color.White.copy(alpha = 0.75f), fontSize = 17.sp)
+    }
+}
+
+@Composable
+private fun HudButton(label: String, size: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(size).background(Color(0xAA6845A0), RoundedCornerShape(100.dp)), contentAlignment = Alignment.Center) {
+        Text(label, color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun SettingSlider(title: String, value: Float, min: Float, max: Float, onChange: (Float) -> Unit, valueText: String) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium, fontSize = 13.sp)
+            Text(valueText, color = Purple, fontSize = 12.sp)
+        }
+        Slider(value = value, onValueChange = onChange, valueRange = min..max)
+    }
+}
