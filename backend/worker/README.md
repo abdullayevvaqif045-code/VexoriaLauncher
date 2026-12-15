@@ -8,7 +8,8 @@ Cloudflare Worker + D1 backend scaffold for the VexoriaLauncher admin panel.
 - 8-hour HMAC-signed sessions.
 - Owner-only admin creation, editing, role/permission changes and deletion.
 - Owner record cannot be edited or deleted through the API.
-- Chat announcements are queued for the Velocity plugin to retrieve using `PLUGIN_SHARED_KEY`.
+- Gemini API keys are encrypted with AES-GCM before storage in D1.
+- Player AI chat is proxied through the Worker; the Gemini key is never sent to launcher clients.
 - Audit log for administrative changes.
 
 ## Setup
@@ -18,7 +19,7 @@ Cloudflare Worker + D1 backend scaffold for the VexoriaLauncher admin panel.
 4. Add encrypted Worker secrets:
    - `OWNER_PASSWORD`: set the initial Owner password privately in Cloudflare; do not commit it.
    - `JWT_SECRET`: long random secret (at least 32 random bytes).
-   - `PLUGIN_SHARED_KEY`: another long random secret shared only with the Velocity plugin.
+   - `AI_ENCRYPTION_KEY`: base64-encoded 32 random bytes, used to encrypt the Gemini key at rest.
 5. Deploy with Wrangler: `npx wrangler deploy`.
 
 The Owner username is preconfigured as `45_abdullayefff0`. The first Owner password must be entered as a Cloudflare secret; it is intentionally not stored in this repository or APK.
@@ -30,8 +31,9 @@ The Owner username is preconfigured as `45_abdullayefff0`. The first Owner passw
 - `POST /api/admins` (Owner only; create ADMIN/MODERATOR)
 - `PATCH /api/admins/:id` (Owner only)
 - `DELETE /api/admins/:id` (Owner only)
-- `POST /api/chat/announce` (chat.announce permission)
-- `GET /api/plugin/announcements` (Velocity plugin key)
+- `GET /api/admin/ai-key-status` (Owner only)
+- `PUT /api/admin/ai-key` { apiKey } (Owner only; encrypted before saving)
+- `POST /api/ai/chat` { message } (player AI chat; server-side Gemini request)
 
 ## Permission names
 Suggested permissions: `admins.read`, `chat.announce`, `server.status`, `server.manage`.
