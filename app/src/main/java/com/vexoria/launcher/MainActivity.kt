@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
 import androidx.activity.ComponentActivity
@@ -55,7 +56,7 @@ private fun VexoriaApp() {
     var isLoggedIn by remember { mutableStateOf(false) }
     var language by remember { mutableStateOf(AppLanguage.ENGLISH) }
     var showAdminLogin by remember { mutableStateOf(false) }
-    var showAdminPanel by remember { mutableStateOf(false) }
+    var adminToken by remember { mutableStateOf<String?>(null) }
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Purple,
         background = Night,
@@ -65,8 +66,8 @@ private fun VexoriaApp() {
         onSurface = Color.White
     )) {
         when {
-            showAdminPanel -> AdminThemePanel(onBack = { showAdminPanel = false })
-            showAdminLogin -> AdminLoginScreen(onBack = { showAdminLogin = false }, onOpenPanel = { showAdminLogin = false; showAdminPanel = true })
+            adminToken != null -> AdminThemePanel(token = adminToken!!, onLogout = { adminToken = null; showAdminLogin = false })
+            showAdminLogin -> AdminLoginScreen(onBack = { showAdminLogin = false }, onAuthenticated = { token -> adminToken = token; showAdminLogin = false })
             isLoggedIn -> LauncherHome(language = language, onLanguageChange = { language = it }, onLogout = { isLoggedIn = false })
             else -> AuthScreen(language = language, onLanguageChange = { language = it }, onContinue = { isLoggedIn = true }, onAdminClick = { showAdminLogin = true })
         }
@@ -155,55 +156,197 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
 
 
 @Composable
-private fun AdminLoginScreen(onBack: () -> Unit, onOpenPanel: () -> Unit) {
+private suspend fun adminRequest(path: String, method: String = "GET", token: String? = null, body: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
+    if (ADMIN_API_BASE_URL.isBlank()) throw IllegalStateException("Admin API ünvanı hələ konfiqurasiya edilməyib.")
+    val connection = (URL(ADMIN_API_BASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection)
+    try {
+        connection.requestMethod = method
+        connection.connectTimeout = 12000
+        connection.readTimeout = 20000
+        connection.setRequestProperty("Content-Type", "application/json")
+        if (!token.isNullOrBlank()) connection.setRequestProperty("Authorization", "Bearer $token")
+        if (body != null) {
+            connection.doOutput = true
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        }
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        val result = if (raw.isBlank()) JSONObject() else JSONObject(raw)
+        if (code !in 200..299) throw IllegalStateException(result.optString("error", "Sorğu alınmadı: HTTP $code"))
+        result
+    } finally { connection.disconnect() }
+}
+
+@Composable
+private fun AdminLoginScreen(onBack: () -> Unit, onAuthenticated: (String) -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("Admin hesabı ilə daxil ol.") }
+    var message by remember { mutableStateOf("Owner və ya admin hesabı ilə daxil ol.") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF211039), Night, Color(0xFF100D1B)))).padding(24.dp), contentAlignment = Alignment.Center) {
         Card(Modifier.widthIn(max = 440.dp).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp)) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("VEXORIA ADMIN", fontSize = 22.sp, fontWeight = FontWeight.Black)
-                OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text("Admin istifadəçi adı") }, singleLine = true)
+                Text("VEXORIA OWNER / ADMIN", fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text("Təhlükəsiz giriş · Launcher idarəetməsi", color = Muted, fontSize = 12.sp)
+                OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text("İstifadəçi adı") }, singleLine = true)
                 OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Şifrə") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
                 Text(message, color = Color(0xFFFFC76B), fontSize = 12.sp)
-                Button(onClick = { message = "Admin API hələ yerləşdirilməyib. Təhlükəsizlik üçün giriş serverə qoşulmadan aktiv edilmir." }, modifier = Modifier.fillMaxWidth(), enabled = username.isNotBlank() && password.isNotBlank()) { Text("DAXİL OL") }
-                OutlinedButton(onClick = onOpenPanel, modifier = Modifier.fillMaxWidth()) { Text("PANEL ÖNİZLƏMƏSİ") }
+                Button(onClick = {
+                    if (!busy) {
+                        busy = true
+                        scope.launch {
+                            try {
+                                val result = adminRequest("/api/admin/login", "POST", body = JSONObject().put("username", username.trim()).put("password", password))
+                                val token = result.optString("token")
+                                if (token.isBlank()) throw IllegalStateException("Server giriş tokeni qaytarmadı.")
+                                password = ""
+                                onAuthenticated(token)
+                            } catch (e: Exception) { message = e.message ?: "Giriş alınmadı." }
+                            busy = false
+                        }
+                    }
+                }, modifier = Modifier.fillMaxWidth(), enabled = username.isNotBlank() && password.isNotBlank() && !busy) {
+                    Text(if (busy) "YOXLANIR..." else "TƏHLÜKƏSİZ DAXİL OL")
+                }
                 TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("GERİ") }
+                Text("Giriş API ilə təsdiqlənmədən panel açılmır.", color = Muted, fontSize = 11.sp)
             }
         }
     }
 }
 
 @Composable
-private fun AdminThemePanel(onBack: () -> Unit) {
-    val themes = listOf(
-        "Klassik Vexoria", "Yeni il", "Cadılar bayramı", "Novruz", "Yay", "Qış", "Ramazan",
-        "Qurban bayramı", "Milad", "Pasxa", "Sevgililər günü", "28 May – Müstəqillik günü",
-        "8 Noyabr – Zəfər günü", "31 Dekabr – Həmrəylik günü", "29 Oktyabr – Respublika bayramı",
-        "23 Aprel – Uşaqlar bayramı", "19 May – Gənclik və idman bayramı"
+private fun AdminThemePanel(token: String, onLogout: () -> Unit) {
+    val themePairs = listOf(
+        "Klassik Vexoria" to "classic", "Yeni il" to "new_year", "Cadılar bayramı" to "halloween",
+        "Novruz" to "novruz", "Yay" to "summer", "Qış" to "winter", "Ramazan" to "ramadan",
+        "Qurban bayramı" to "qurban", "Milad" to "christmas", "Pasxa" to "easter",
+        "Sevgililər günü" to "valentines", "28 May – Müstəqillik günü" to "azerbaijan_independence",
+        "8 Noyabr – Zəfər günü" to "azerbaijan_victory", "31 Dekabr – Həmrəylik günü" to "azerbaijan_solidarity",
+        "29 Oktyabr – Respublika bayramı" to "turkey_republic", "23 Aprel – Uşaqlar bayramı" to "turkey_children",
+        "19 May – Gənclik və idman bayramı" to "turkey_youth"
     )
-    var selected by remember { mutableStateOf("Klassik Vexoria") }
-    Column(Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(22.dp)) {
+    var selected by remember { mutableStateOf("classic") }
+    var section by remember { mutableStateOf("Temalar") }
+    var message by remember { mutableStateOf("Panel məlumatları serverdən yüklənir...") }
+    var admins by remember { mutableStateOf(listOf<JSONObject>()) }
+    var minecraftName by remember { mutableStateOf("") }
+    var newUsername by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var newRole by remember { mutableStateOf("ADMIN") }
+    var aiKey by remember { mutableStateOf("") }
+    var aiConfigured by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(token) {
+        try {
+            selected = adminRequest("/api/settings/theme", token = token).optString("theme", "classic")
+            val list = adminRequest("/api/admins", token = token).optJSONArray("admins") ?: JSONArray()
+            admins = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+            aiConfigured = adminRequest("/api/admin/ai-key-status", token = token).optBoolean("configured")
+            message = "Panel serverə qoşuldu."
+        } catch (e: Exception) { message = e.message ?: "Məlumatları yükləmək olmadı." }
+    }
+
+    Column(Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("ADMIN • LAUNCHER TEMALARI", Modifier.weight(1f), color = Purple, fontWeight = FontWeight.Black, fontSize = 20.sp)
-            TextButton(onClick = onBack) { Text("GERİ") }
+            Column(Modifier.weight(1f)) {
+                Text("VEXORIA CONTROL CENTER", color = Purple, fontWeight = FontWeight.Black, fontSize = 21.sp)
+                Text("Launcher Owner / Admin paneli", color = Muted, fontSize = 11.sp)
+            }
+            TextButton(onClick = onLogout) { Text("ÇIXIŞ") }
         }
-        Text("Adminin seçdiyi tema bütün istifadəçilərin launcher görünüşünə tətbiq olunacaq.", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(14.dp))
-        themes.forEach { title ->
-            Card(Modifier.fillMaxWidth().padding(bottom = 7.dp).clickable { selected = title }, colors = CardDefaults.cardColors(containerColor = if (selected == title) Color(0xFF382253) else Panel), shape = RoundedCornerShape(14.dp)) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (selected == title) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked, null, tint = Purple)
-                    Spacer(Modifier.width(10.dp))
-                    Text(title, fontWeight = FontWeight.SemiBold)
-                }
+        Text(message, color = if (message.contains("qoşuldu")) Color(0xFF8BE0A0) else Color(0xFFFFC76B), fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Temalar", "Adminlər", "Vexoria AI").forEach { tab ->
+                FilterChip(selected = section == tab, onClick = { section = tab }, label = { Text(tab) })
             }
         }
-        Text("Seçilən tema: " + selected, color = Color.White)
-        Text("Qlobal yadda saxlama üçün admin API-nin yerləşdirilməsi və giriş bağlantısı lazımdır.", color = Color(0xFFFFC76B), fontSize = 12.sp)
+        when (section) {
+            "Temalar" -> {
+                Text("Qlobal launcher teması", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                themePairs.forEach { (title, id) ->
+                    Card(Modifier.fillMaxWidth().clickable { selected = id }, colors = CardDefaults.cardColors(containerColor = if (selected == id) Color(0xFF382253) else Panel), shape = RoundedCornerShape(13.dp)) {
+                        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(if (selected == id) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked, null, tint = Purple)
+                            Spacer(Modifier.width(10.dp))
+                            Text(title, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                Button(onClick = {
+                    scope.launch {
+                        try {
+                            adminRequest("/api/settings/theme", "PUT", token, JSONObject().put("theme", selected))
+                            message = "Tema bütün launcher istifadəçiləri üçün yadda saxlanıldı."
+                        } catch (e: Exception) { message = e.message ?: "Tema yadda saxlanmadı." }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("TEMANI QLOBAL YADDA SAXLA") }
+            }
+            "Adminlər" -> {
+                Text("Admin hesabları", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                admins.forEach { admin ->
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(admin.optString("username"), fontWeight = FontWeight.Bold)
+                                Text("\${admin.optString("minecraft_name")} · \${admin.optString("role")}", color = Muted, fontSize = 11.sp)
+                            }
+                            if (admin.optString("role") != "OWNER") {
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        try {
+                                            adminRequest("/api/admins/\${admin.optInt("id")}", "DELETE", token)
+                                            admins = admins.filterNot { it.optInt("id") == admin.optInt("id") }
+                                            message = "Admin silindi."
+                                        } catch (e: Exception) { message = e.message ?: "Admin silinmədi." }
+                                    }
+                                }) { Text("SİL", color = Color(0xFFFF7777)) }
+                            }
+                        }
+                    }
+                }
+                Text("Yeni admin yarat", fontWeight = FontWeight.Bold)
+                OutlinedTextField(minecraftName, { minecraftName = it }, Modifier.fillMaxWidth(), label = { Text("Minecraft adı") }, singleLine = true)
+                OutlinedTextField(newUsername, { newUsername = it }, Modifier.fillMaxWidth(), label = { Text("Admin istifadəçi adı") }, singleLine = true)
+                OutlinedTextField(newPassword, { newPassword = it }, Modifier.fillMaxWidth(), label = { Text("İlkin şifrə (ən azı 12 simvol)") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = newRole == "ADMIN", onClick = { newRole = "ADMIN" }, label = { Text("ADMIN") })
+                    FilterChip(selected = newRole == "MODERATOR", onClick = { newRole = "MODERATOR" }, label = { Text("MODERATOR") })
+                }
+                Button(onClick = {
+                    scope.launch {
+                        try {
+                            val permissions = JSONArray().put("admins.read").put("theme.change")
+                            adminRequest("/api/admins", "POST", token, JSONObject().put("minecraftName", minecraftName.trim()).put("username", newUsername.trim()).put("password", newPassword).put("role", newRole).put("permissions", permissions))
+                            val list = adminRequest("/api/admins", token = token).optJSONArray("admins") ?: JSONArray()
+                            admins = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+                            minecraftName = ""; newUsername = ""; newPassword = ""
+                            message = "Yeni admin yaradıldı."
+                        } catch (e: Exception) { message = e.message ?: "Admin yaradılmadı." }
+                    }
+                }, modifier = Modifier.fillMaxWidth(), enabled = minecraftName.isNotBlank() && newUsername.isNotBlank() && newPassword.length >= 12) { Text("ADMİN YARAT") }
+                Text("Owner hesabı dəyişdirilə və silinə bilməz.", color = Muted, fontSize = 11.sp)
+            }
+            else -> {
+                Text("Gemini AI bağlantısı", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(if (aiConfigured) "API açarı serverdə təhlükəsiz saxlanılır." else "API açarı hələ əlavə edilməyib.", color = Muted, fontSize = 12.sp)
+                OutlinedTextField(aiKey, { aiKey = it }, Modifier.fillMaxWidth(), label = { Text("Gemini API açarı") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                Button(onClick = {
+                    scope.launch {
+                        try {
+                            adminRequest("/api/admin/ai-key", "PUT", token, JSONObject().put("apiKey", aiKey))
+                            aiKey = ""; aiConfigured = true; message = "AI açarı şifrələnərək saxlanıldı."
+                        } catch (e: Exception) { message = e.message ?: "AI açarı yadda saxlanmadı." }
+                    }
+                }, modifier = Modifier.fillMaxWidth(), enabled = aiKey.length >= 20) { Text("AI AÇARINI TƏHLÜKƏSİZ SAXLA") }
+                Text("Açar APK-da saxlanmır; serverdə şifrələnir.", color = Muted, fontSize = 11.sp)
+            }
+        }
     }
 }
-
 
 
 @Composable
