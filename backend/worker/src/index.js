@@ -1,0 +1,158 @@
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Plugin-Key",
+  "Content-Type": "application/json; charset=utf-8"
+};
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: cors });
+const fail = (message, status = 400) => json({ error: message }, status);
+const enc = new TextEncoder();
+const b64u = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+const fromB64u = (value) => Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4)), c => c.charCodeAt(0));
+
+async function passwordHash(password, salt = crypto.getRandomValues(new Uint8Array(16))) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, key, 256);
+  return { salt: b64u(salt), hash: b64u(bits) };
+}
+async function verifyPassword(password, salt, expected) {
+  const result = await passwordHash(password, fromB64u(salt));
+  return result.hash === expected;
+}
+async function sign(payload, secret) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const body = b64u(enc.encode(JSON.stringify(payload)));
+  const sig = b64u(await crypto.subtle.sign("HMAC", key, enc.encode(body)));
+  return body + "." + sig;
+}
+async function verifyToken(token, secret) {
+  try {
+    const [body, signature] = token.split(".");
+    const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    const valid = await crypto.subtle.verify("HMAC", key, fromB64u(signature), enc.encode(body));
+    if (!valid) return null;
+    const payload = JSON.parse(new TextDecoder().decode(fromB64u(body)));
+    return payload.exp > Date.now() ? payload : null;
+  } catch { return null; }
+}
+async function ensureOwner(db, env) {
+  if (!env.OWNER_USERNAME || !env.OWNER_PASSWORD) return;
+  const exists = await db.prepare("SELECT id FROM admins WHERE role='OWNER' LIMIT 1").first();
+  if (!exists) {
+    const creds = await passwordHash(env.OWNER_PASSWORD);
+    await db.prepare("INSERT INTO admins (minecraft_name, username, password_hash, password_salt, role, permissions, created_at) VALUES (?, ?, ?, ?, 'OWNER', ?, ?)")
+      .bind("Owner", env.OWNER_USERNAME, creds.hash, creds.salt, JSON.stringify(["*"]), Date.now()).run();
+  }
+}
+async function auth(request, env) {
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  return token ? verifyToken(token, env.JWT_SECRET) : null;
+}
+function has(user, permission) {
+  return user.role === "OWNER" || (user.permissions || []).includes("*") || (user.permissions || []).includes(permission);
+}
+async function audit(db, actor, action, target) {
+  await db.prepare("INSERT INTO audit_log (actor, action, target, created_at) VALUES (?, ?, ?, ?)")
+    .bind(actor.username, action, target || "", Date.now()).run();
+}
+export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (!env.DB || !env.JWT_SECRET) return fail("Backend konfiqurasiyası tamamlanmayıb.", 503);
+    await ensureOwner(env.DB, env);
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/$/, "") || "/";
+    try {
+      if (path === "/api/health" && request.method === "GET") return json({ ok: true, service: "Vexoria Admin API" });
+      if (path === "/api/admin/login" && request.method === "POST") {
+        const body = await request.json();
+        if (!body.username || !body.password) return fail("İstifadəçi adı və şifrə tələb olunur.");
+        const row = await env.DB.prepare("SELECT * FROM admins WHERE username = ?").bind(String(body.username).trim()).first();
+        if (!row || !(await verifyPassword(String(body.password), row.password_salt, row.password_hash))) return fail("Giriş məlumatları yanlışdır.", 401);
+        const permissions = JSON.parse(row.permissions || "[]");
+        const token = await sign({ sub: row.id, username: row.username, role: row.role, permissions, exp: Date.now() + 8 * 60 * 60 * 1000 }, env.JWT_SECRET);
+        return json({ token, profile: { username: row.username, minecraftName: row.minecraft_name, role: row.role, permissions } });
+      }
+      const user = await auth(request, env);
+      if (!user) return fail("Giriş tələb olunur.", 401);
+
+      if (path === "/api/admin/me" && request.method === "GET") return json({ username: user.username, role: user.role, permissions: user.permissions });
+      if (path === "/api/admins" && request.method === "GET") {
+        if (!has(user, "admins.read")) return fail("İcazə yoxdur.", 403);
+        const { results } = await env.DB.prepare("SELECT id, minecraft_name, username, role, permissions, created_at FROM admins ORDER BY created_at ASC").all();
+        return json({ admins: results.map(a => ({ ...a, permissions: JSON.parse(a.permissions || "[]") })) });
+      }
+      if (path === "/api/admins" && request.method === "POST") {
+        if (user.role !== "OWNER") return fail("Admin yaratmaq yalnız Owner üçün açıqdır.", 403);
+        const b = await request.json();
+        if (!b.username || !b.password || !b.minecraftName || !Array.isArray(b.permissions)) return fail("Minecraft adı, istifadəçi adı, şifrə və icazələr tələb olunur.");
+        if (String(b.password).length < 12) return fail("Şifrə ən azı 12 simvol olmalıdır.");
+        if (!["ADMIN", "MODERATOR"].includes(b.role)) return fail("Rol düzgün deyil.");
+        const c = await passwordHash(String(b.password));
+        try {
+          const r = await env.DB.prepare("INSERT INTO admins (minecraft_name, username, password_hash, password_salt, role, permissions, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(String(b.minecraftName), String(b.username), c.hash, c.salt, b.role, JSON.stringify(b.permissions), Date.now()).run();
+          await audit(env.DB, user, "ADMIN_CREATE", b.username);
+          return json({ ok: true, id: r.meta.last_row_id }, 201);
+        } catch { return fail("Bu istifadəçi adı artıq mövcuddur.", 409); }
+      }
+      const match = path.match(/^\/api\/admins\/(\d+)$/);
+      if (match && request.method === "PATCH") {
+        if (user.role !== "OWNER") return fail("Admin məlumatlarını yalnız Owner dəyişə bilər.", 403);
+        const id = Number(match[1]);
+        const target = await env.DB.prepare("SELECT * FROM admins WHERE id=?").bind(id).first();
+        if (!target) return fail("Admin tapılmadı.", 404);
+        if (target.role === "OWNER") return fail("Owner hesabı bu paneldən dəyişdirilə bilməz.", 403);
+        const b = await request.json();
+        const minecraftName = b.minecraftName ?? target.minecraft_name;
+        const role = b.role ?? target.role;
+        const permissions = b.permissions ?? JSON.parse(target.permissions || "[]");
+        if (!["ADMIN", "MODERATOR"].includes(role) || !Array.isArray(permissions)) return fail("Rol və ya icazələr yanlışdır.");
+        if (b.password && String(b.password).length < 12) return fail("Yeni şifrə ən azı 12 simvol olmalıdır.");
+        if (b.password) {
+          const c = await passwordHash(String(b.password));
+          await env.DB.prepare("UPDATE admins SET minecraft_name=?, role=?, permissions=?, password_hash=?, password_salt=? WHERE id=?")
+            .bind(minecraftName, role, JSON.stringify(permissions), c.hash, c.salt, id).run();
+        } else {
+          await env.DB.prepare("UPDATE admins SET minecraft_name=?, role=?, permissions=? WHERE id=?")
+            .bind(minecraftName, role, JSON.stringify(permissions), id).run();
+        }
+        await audit(env.DB, user, "ADMIN_UPDATE", target.username);
+        return json({ ok: true });
+      }
+      if (match && request.method === "DELETE") {
+        if (user.role !== "OWNER") return fail("Admin silmək yalnız Owner üçün açıqdır.", 403);
+        const id = Number(match[1]);
+        const target = await env.DB.prepare("SELECT * FROM admins WHERE id=?").bind(id).first();
+        if (!target) return fail("Admin tapılmadı.", 404);
+        if (target.role === "OWNER") return fail("Owner hesabı silinə bilməz.", 403);
+        await env.DB.prepare("DELETE FROM admins WHERE id=?").bind(id).run();
+        await audit(env.DB, user, "ADMIN_DELETE", target.username);
+        return json({ ok: true });
+      }
+      if (path === "/api/chat/announce" && request.method === "POST") {
+        if (!has(user, "chat.announce")) return fail("İcazə yoxdur.", 403);
+        const b = await request.json();
+        const message = String(b.message || "").trim();
+        if (!message || message.length > 240) return fail("Mesaj 1-240 simvol olmalıdır.");
+        await env.DB.prepare("INSERT INTO announcements (message, sender, created_at, delivered) VALUES (?, ?, ?, 0)")
+          .bind(message, user.username, Date.now()).run();
+        await audit(env.DB, user, "CHAT_ANNOUNCE", message.slice(0, 80));
+        return json({ ok: true, queued: true }, 202);
+      }
+      if (path === "/api/plugin/announcements" && request.method === "GET") {
+        if (!env.PLUGIN_SHARED_KEY || request.headers.get("X-Plugin-Key") !== env.PLUGIN_SHARED_KEY) return fail("Plugin icazəsi yoxdur.", 401);
+        const { results } = await env.DB.prepare("SELECT id, message, sender FROM announcements WHERE delivered=0 ORDER BY id ASC LIMIT 20").all();
+        if (results.length) {
+          const ids = results.map(x => x.id);
+          await env.DB.prepare("UPDATE announcements SET delivered=1 WHERE id IN (" + ids.map(() => "?").join(",") + ")").bind(...ids).run();
+        }
+        return json({ announcements: results });
+      }
+      return fail("Endpoint tapılmadı.", 404);
+    } catch (error) {
+      return fail("Server xətası.", 500);
+    }
+  }
+};
