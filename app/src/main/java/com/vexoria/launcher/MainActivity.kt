@@ -207,6 +207,57 @@ private fun AdminThemePanel(onBack: () -> Unit) {
 }
 
 
+
+@Composable
+private fun VexoriaLabScreen() {
+    var issue by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("Xətanı axtar: məsələn, crash, black screen, out of memory, mod conflict.") }
+    var javaReady by remember { mutableStateOf(false) }
+    var versionReady by remember { mutableStateOf(false) }
+    var storageReady by remember { mutableStateOf(false) }
+    val fixes = listOf(
+        "black screen" to "Qrafika modlarını müvəqqəti söndür, renderer və Java uyğunluğunu yoxla. Modları bir-bir aktivləşdirərək səbəbi tap.",
+        "crash" to "Oyunun crash hesabatını yoxla. Minecraft versiyası, mod loader və mod versiyalarının eyni olduğuna əmin ol.",
+        "out of memory" to "Yaddaş limitini cihazın imkanlarına uyğun saxla. RAM-in hamısını launcher-ə ayırma və ağır shader-ləri söndür.",
+        "mod conflict" to "Modları eyni loader və Minecraft versiyası üçün seç. Son əlavə etdiyin modları bir-bir yoxla.",
+        "login" to "İnternet bağlantısını, hesab məlumatlarını və xidmətin vəziyyətini yoxla. Şifrəni heç kimlə paylaşma.",
+        "connection" to "Server ünvanını və portu yoxla, sonra internet bağlantısını sına. Server texniki xidmətdə ola bilər."
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageHeading("VEXORIA LAB", "Launcher daxilində ağıllı alətlər və test mərkəzi.")
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.BuildCircle, null, tint = Purple, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.width(9.dp))
+                    Text("QUICK FIX · Xəta köməkçisi", fontWeight = FontWeight.Bold)
+                }
+                OutlinedTextField(value = issue, onValueChange = { issue = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Xətanı yaz (məs. black screen)") })
+                Button(onClick = {
+                    val match = fixes.firstOrNull { issue.contains(it.first, ignoreCase = true) }
+                    result = match?.second ?: "Bu xəta üçün hazır izah tapılmadı. Xəta mesajını tam yaz və ya Vexoria AI bölməsində soruş."
+                }, enabled = issue.isNotBlank()) { Icon(Icons.Default.Search, null); Spacer(Modifier.width(7.dp)); Text("HƏLLİ AXTAR") }
+                Text(result, color = Muted, fontSize = 12.sp)
+            }
+        }
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("SMART SETUP · Başlanğıc yoxlaması", fontWeight = FontWeight.Bold)
+                Text("Oyuna başlamazdan əvvəl bunları yoxla.", color = Muted, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(javaReady, { javaReady = it }); Text("Uyğun Java runtime hazırdır") }
+                Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(versionReady, { versionReady = it }); Text("Minecraft versiyası seçilib") }
+                Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(storageReady, { storageReady = it }); Text("Yaddaşda kifayət qədər boş yer var") }
+                val done = listOf(javaReady, versionReady, storageReady).count { it }
+                LinearProgressIndicator(progress = { done / 3f }, modifier = Modifier.fillMaxWidth(), color = Purple)
+                Text("$done / 3 yoxlama tamamlandı", color = Muted, fontSize = 11.sp)
+            }
+        }
+        FeatureCard("Mod uyğunluğu", "Minecraft versiyası və mod loader məlumatlarını müqayisə edən yoxlayıcı növbəti mərhələdə canlı kataloqa bağlanacaq.", Icons.Default.Extension)
+        FeatureCard("Crash analizatoru", "Crash hesabatını AI-yə göndərərək səbəbini izah etdirmək üçün Vexoria AI bağlantısı tələb olunur.", Icons.Default.BugReport)
+        InfoNote("Quick Fix və başlanğıc yoxlaması hazırda internet olmadan işləyir. Canlı mod yoxlaması və crash analizi server bağlantısı tələb edir.")
+    }
+}
+
 @Composable
 private fun PlayerAiScreen() {
     var prompt by remember { mutableStateOf("") }
@@ -270,7 +321,7 @@ private fun LauncherHome(language: AppLanguage, onLanguageChange: (AppLanguage) 
     var selected by remember { mutableStateOf("Home") }
     var modSearch by remember { mutableStateOf("") }
     var modCategory by remember { mutableStateOf("Hamısı") }
-    val sections = listOf("Home", "Vexoria AI", "Versions", "Mods", "Skins", "Capes", "Controls", "Performance", "Settings")
+    val sections = listOf("Home", "Vexoria AI", "Vexoria Lab", "Versions", "Mods", "Skins", "Capes", "Controls", "Performance", "Settings")
     val scroll = rememberScrollState()
 
     Row(Modifier.fillMaxSize().background(Night)) {
@@ -293,6 +344,7 @@ private fun LauncherHome(language: AppLanguage, onLanguageChange: (AppLanguage) 
                                 "Performance" -> Icons.Default.Speed
                                 "Settings" -> Icons.Default.Settings
                                 "Vexoria AI" -> Icons.Default.AutoAwesome
+                                "Vexoria Lab" -> Icons.Default.Science
                                 else -> Icons.Default.Home
                             }, contentDescription = item
                         )
@@ -393,6 +445,8 @@ private fun LauncherHome(language: AppLanguage, onLanguageChange: (AppLanguage) 
                 "Vexoria AI" -> {
                     PlayerAiScreen()
                 }
+
+                "Vexoria Lab" -> { VexoriaLabScreen() }
 
                 "Versions" -> {
                     PageHeading("Versiyalar", "Minecraft Java versiyanı idarə et.")
