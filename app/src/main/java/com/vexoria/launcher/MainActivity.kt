@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -432,6 +433,7 @@ private fun ControlsStudio() {
     var joystickSize by remember { mutableFloatStateOf(58f) }
     var buttonSize by remember { mutableFloatStateOf(54f) }
     var opacity by remember { mutableFloatStateOf(85f) }
+    var keyboardOpen by remember { mutableStateOf(false) }
     var selectedButtons by remember { mutableStateOf(setOf("JUMP", "ATTACK", "USE", "SNEAK", "SPRINT", "INVENTORY", "CHAT", "DROP", "SWAP", "PERSPECTIVE", "MENU", "SHOP", "HOME", "SPAWN", "QUEST")) }
     val availableButtons = listOf("JUMP", "ATTACK", "USE", "SNEAK", "SPRINT", "INVENTORY", "CHAT", "DROP", "SWAP", "PERSPECTIVE", "PAUSE", "SCREENSHOT", "MENU", "SHOP", "HOME", "SPAWN", "QUEST")
     PageHeading("VEXORIA CONTROL LAB", "Joystikini və oyun düymələrini öz üslubunda qur.")
@@ -449,6 +451,21 @@ private fun ControlsStudio() {
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().height(255.dp).background(Brush.linearGradient(listOf(Color(0xFF29223B), Color(0xFF11101A))), RoundedCornerShape(18.dp)).padding(12.dp)) {
                 Text("VEXORIA • HUD", color = Color(0xFF6F6680), fontSize = 9.sp, modifier = Modifier.align(Alignment.TopCenter))
+                Row(
+                    modifier = Modifier.align(Alignment.TopStart).padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    HudTopKey("ESC")
+                    HudTopKey("CHAT")
+                    HudTopKey("TAB")
+                    HudTopKey(if (keyboardOpen) "×" else "...") { keyboardOpen = !keyboardOpen }
+                }
+                if (keyboardOpen) {
+                    KeyboardPreview(
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 34.dp),
+                        onClose = { keyboardOpen = false }
+                    )
+                }
                 Box(Modifier.align(Alignment.BottomStart).padding(start = 7.dp, bottom = 8.dp)) { JoystickPreview(size = joystickSize.dp) }
                 Column(Modifier.align(Alignment.TopEnd).padding(end = 3.dp, top = 24.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -522,6 +539,65 @@ private fun ControlsStudio() {
         Icon(Icons.Default.RestartAlt, null)
         Spacer(Modifier.width(8.dp))
         Text("Standart düzülüşü bərpa et")
+    }
+}
+
+@Composable
+private fun HudTopKey(label: String, onClick: (() -> Unit)? = null) {
+    Box(
+        Modifier
+            .height(25.dp)
+            .width(if (label == "...") 34.dp else 42.dp)
+            .background(Color(0xFF241536), RoundedCornerShape(6.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun KeyboardPreview(modifier: Modifier = Modifier, onClose: () -> Unit) {
+    Column(
+        modifier.fillMaxWidth()
+            .background(Color(0xF20D0A17), RoundedCornerShape(9.dp))
+            .padding(5.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf("1","2","3","4","5","6","7","8","9","0","-","=").forEach {
+                KeyboardKey(it, Modifier.weight(1f))
+            }
+            KeyboardKey("⌫", Modifier.weight(1.35f))
+            KeyboardKey("×", Modifier.width(20.dp), onClick = onClose)
+        }
+        listOf("QWERTYUIOP[]\\", "ASDFGHJKL;'").forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                row.forEach { key -> KeyboardKey(key.toString(), Modifier.weight(1f)) }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf("SHIFT","Z","X","C","V","B","N","M",",",".","/","ENTER").forEach {
+                KeyboardKey(it, Modifier.weight(if (it.length > 1) 1.55f else 1f))
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf("CTRL","WIN","ALT","SPACE","ALT","FN","☰","CTRL").forEach {
+                KeyboardKey(it, Modifier.weight(if (it == "SPACE") 3f else 1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeyboardKey(label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Box(
+        modifier.height(19.dp)
+            .background(Color(0xFF292338), RoundedCornerShape(4.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Medium)
     }
 }
 
