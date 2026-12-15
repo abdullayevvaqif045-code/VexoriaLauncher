@@ -1,6 +1,12 @@
 package com.vexoria.launcher
 
 import android.os.Bundle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -200,12 +206,71 @@ private fun AdminThemePanel(onBack: () -> Unit) {
     }
 }
 
+
+@Composable
+private fun PlayerAiScreen() {
+    var prompt by remember { mutableStateOf("") }
+    var answer by remember { mutableStateOf("Salam! Mən Vexoria AI-yam. Minecraft və VexoriaLauncher barədə suallarını verə bilərsən.") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageHeading("Vexoria AI", "Minecraft və launcher üçün ağıllı köməkçi.")
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+            Text(answer, Modifier.padding(18.dp), color = Color.White)
+        }
+        OutlinedTextField(
+            value = prompt, onValueChange = { prompt = it }, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Sualını yaz...") }, minLines = 2, maxLines = 4
+        )
+        Button(
+            onClick = {
+                val question = prompt.trim()
+                if (question.isNotEmpty() && !busy) {
+                    busy = true
+                    scope.launch {
+                        answer = withContext(Dispatchers.IO) {
+                            try {
+                                if (ADMIN_API_BASE_URL.isBlank()) {
+                                    "Vexoria AI interfeysi hazırdır. Cavabların işləməsi üçün Cloudflare Worker yerləşdirilməli və API ünvanı tətbiqə əlavə edilməlidir."
+                                } else {
+                                    val connection = (URL(ADMIN_API_BASE_URL.trimEnd('/') + "/api/ai/chat").openConnection() as HttpURLConnection)
+                                    connection.requestMethod = "POST"
+                                    connection.connectTimeout = 15000
+                                    connection.readTimeout = 45000
+                                    connection.doOutput = true
+                                    connection.setRequestProperty("Content-Type", "application/json")
+                                    connection.outputStream.use { it.write(JSONObject().put("message", question).toString().toByteArray(Charsets.UTF_8)) }
+                                    val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+                                    val raw = stream.bufferedReader().use { it.readText() }
+                                    connection.disconnect()
+                                    val result = JSONObject(raw)
+                                    if (result.has("answer")) result.getString("answer") else result.optString("error", "AI sorğusu alınmadı.")
+                                }
+                            } catch (_: Exception) {
+                                "AI serverinə qoşulmaq mümkün olmadı. Server bağlantısını yoxla."
+                            }
+                        }
+                        prompt = ""
+                        busy = false
+                    }
+                }
+            },
+            enabled = prompt.isNotBlank() && !busy
+        ) {
+            Icon(Icons.Default.AutoAwesome, null)
+            Spacer(Modifier.width(8.dp))
+            Text(if (busy) "Düşünür..." else "VEXORIA AI-A GÖNDƏR")
+        }
+        Text("AI cavabları avtomatik yaradılır; vacib məlumatları yoxlamaq lazımdır.", color = Muted, fontSize = 11.sp)
+    }
+}
+
 @Composable
 private fun LauncherHome(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onLogout: () -> Unit) {
     var selected by remember { mutableStateOf("Home") }
     var modSearch by remember { mutableStateOf("") }
     var modCategory by remember { mutableStateOf("Hamısı") }
-    val sections = listOf("Home", "Versions", "Mods", "Skins", "Capes", "Controls", "Performance", "Settings")
+    val sections = listOf("Home", "Vexoria AI", "Versions", "Mods", "Skins", "Capes", "Controls", "Performance", "Settings")
     val scroll = rememberScrollState()
 
     Row(Modifier.fillMaxSize().background(Night)) {
@@ -227,6 +292,7 @@ private fun LauncherHome(language: AppLanguage, onLanguageChange: (AppLanguage) 
                                 "Controls" -> Icons.Default.Gamepad
                                 "Performance" -> Icons.Default.Speed
                                 "Settings" -> Icons.Default.Settings
+                                "Vexoria AI" -> Icons.Default.AutoAwesome
                                 else -> Icons.Default.Home
                             }, contentDescription = item
                         )
@@ -322,6 +388,10 @@ private fun LauncherHome(language: AppLanguage, onLanguageChange: (AppLanguage) 
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
+                }
+
+                "Vexoria AI" -> {
+                    PlayerAiScreen()
                 }
 
                 "Versions" -> {
