@@ -38,7 +38,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun VexoriaApp() {
     var isLoggedIn by remember { mutableStateOf(false) }
-    var register by remember { mutableStateOf(false) }
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Purple,
         background = Night,
@@ -48,23 +47,15 @@ private fun VexoriaApp() {
         onSurface = Color.White
     )) {
         if (isLoggedIn) LauncherHome(onLogout = { isLoggedIn = false })
-        else AuthScreen(
-            register = register,
-            onToggle = { register = !register },
-            onContinue = { isLoggedIn = true }
-        )
+        else AuthScreen(onContinue = { isLoggedIn = true })
     }
 }
 
 @Composable
-private fun AuthScreen(
-    register: Boolean,
-    onToggle: () -> Unit,
-    onContinue: () -> Unit
-) {
+private fun AuthScreen(onContinue: () -> Unit) {
     var username by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("Sayt hesabınla daxil ol.") }
 
     Box(
         modifier = Modifier.fillMaxSize().background(
@@ -97,28 +88,15 @@ private fun AuthScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text(if (register) "Hesab yarat" else "Xoş gəlmisən!", fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (register) "Vexoria dünyasına qoşul." else "Davam etmək üçün hesabına daxil ol.",
-                        color = Muted, fontSize = 13.sp
-                    )
+                    Text("Hesabına daxil ol", fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text("Vexoria saytında qeydiyyatdan keçdiyin hesabı istifadə et.", color = Muted, fontSize = 13.sp)
                     OutlinedTextField(
                         value = username, onValueChange = { username = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("İstifadəçi adı") },
+                        label = { Text("İstifadəçi adı və ya e-poçt") },
                         leadingIcon = { Icon(Icons.Default.Person, null) },
                         shape = RoundedCornerShape(14.dp)
                     )
-                    if (register) {
-                        OutlinedTextField(
-                            value = email, onValueChange = { email = it },
-                            modifier = Modifier.fillMaxWidth(), singleLine = true,
-                            label = { Text("E-poçt") },
-                            leadingIcon = { Icon(Icons.Default.Email, null) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                    }
                     OutlinedTextField(
                         value = password, onValueChange = { password = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -128,25 +106,20 @@ private fun AuthScreen(
                         shape = RoundedCornerShape(14.dp)
                     )
                     Button(
-                        onClick = onContinue,
+                        onClick = { message = "Saytın hesab sistemi hələ qoşulmayıb. Saytın URL/API məlumatı lazımdır." },
                         enabled = username.isNotBlank() && password.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(15.dp)
                     ) {
-                        Text(if (register) "HESAB YARAT" else "DAXİL OL", fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text("DAXİL OL", fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.Default.ArrowForward, null)
                     }
-                    TextButton(onClick = onToggle, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text(
-                            if (register) "Artıq hesabın var? Daxil ol" else "Hesabın yoxdur? Qeydiyyatdan keç",
-                            color = Color(0xFFC7A8FF)
-                        )
-                    }
+                    Text(message, color = Color(0xFFC7A8FF), fontSize = 12.sp)
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text("İLK PROTOTİP • HESAB SİSTEMİ HƏLƏ QOŞULMAYIB", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+            Text("QEYDİYYAT YALNIZ VEXORIA SAYTINDA", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
         }
     }
 }
