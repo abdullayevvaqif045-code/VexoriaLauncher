@@ -1,0 +1,8 @@
+{
+  "id": "vexoria-bridge",
+  "name": "VexoriaBridge",
+  "version": "1.0.0",
+  "description": "Connects the Vexoria admin API announcement queue to Velocity chat.",
+  "authors": ["Vexoria"],
+  "main": "com.vexoria.bridge.VexoriaBridge"
+}
