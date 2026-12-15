@@ -609,9 +609,9 @@ private fun LanguagePicker(language: AppLanguage, onLanguageChange: (AppLanguage
 }
 
 private fun sectionLabel(section: String, language: AppLanguage): String = when (language) {
-    AppLanguage.ENGLISH -> when (section) { "Home" -> "Home"; "Versions" -> "Versions"; "Mods" -> "Mods"; "Skins" -> "Skins"; "Capes" -> "Capes"; "Controls" -> "Controls"; "Performance" -> "Performance"; else -> "Settings" }
-    AppLanguage.Azerbaijan -> when (section) { "Home" -> "Ana səhifə"; "Versions" -> "Versiyalar"; "Mods" -> "Modlar"; "Skins" -> "Skinlər"; "Capes" -> "Pelerinlər"; "Controls" -> "İdarəetmə"; "Performance" -> "Performans"; else -> "Ayarlar" }
-    AppLanguage.Turkish -> when (section) { "Home" -> "Ana sayfa"; "Versions" -> "Sürümler"; "Mods" -> "Modlar"; "Skins" -> "Skinler"; "Capes" -> "Pelerinler"; "Controls" -> "Kontroller"; "Performance" -> "Performans"; else -> "Ayarlar" }
+    AppLanguage.ENGLISH -> when (section) { "Home" -> "Home"; "Vexoria Lab" -> "Vexoria Lab"; "Versions" -> "Versions"; "Mods" -> "Mods"; "Skins" -> "Skins"; "Capes" -> "Capes"; "Controls" -> "Controls"; "Performance" -> "Performance"; else -> "Settings" }
+    AppLanguage.Azerbaijan -> when (section) { "Home" -> "Ana səhifə"; "Vexoria Lab" -> "Vexoria Lab"; "Versions" -> "Versiyalar"; "Mods" -> "Modlar"; "Skins" -> "Skinlər"; "Capes" -> "Pelerinlər"; "Controls" -> "İdarəetmə"; "Performance" -> "Performans"; else -> "Ayarlar" }
+    AppLanguage.Turkish -> when (section) { "Home" -> "Ana sayfa"; "Vexoria Lab" -> "Vexoria Lab"; "Versions" -> "Sürümler"; "Mods" -> "Modlar"; "Skins" -> "Skinler"; "Capes" -> "Pelerinler"; "Controls" -> "Kontroller"; "Performance" -> "Performans"; else -> "Ayarlar" }
 }
 
 @Composable
