@@ -165,7 +165,8 @@ private fun AdminLoginScreen(onBack: () -> Unit, onOpenPanel: () -> Unit) {
                 OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Şifrə") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
                 Text(message, color = Color(0xFFFFC76B), fontSize = 12.sp)
                 Button(onClick = { message = "Admin API hələ yerləşdirilməyib. Təhlükəsizlik üçün giriş serverə qoşulmadan aktiv edilmir." }, modifier = Modifier.fillMaxWidth(), enabled = username.isNotBlank() && password.isNotBlank()) { Text("DAXİL OL") }
-                OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("GERİ") }
+                OutlinedButton(onClick = onOpenPanel, modifier = Modifier.fillMaxWidth()) { Text("PANEL ÖNİZLƏMƏSİ") }
+                TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("GERİ") }
             }
         }
     }
