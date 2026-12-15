@@ -40,6 +40,21 @@ async function verifyToken(token, secret) {
     return payload.exp > Date.now() ? payload : null;
   } catch { return null; }
 }
+async function encryptSecret(value, secret) {
+  const raw = Uint8Array.from(atob(secret), c => c.charCodeAt(0));
+  if (raw.length !== 32) throw new Error("AI_ENCRYPTION_KEY must be base64 for 32 bytes");
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(value));
+  return { iv: b64u(iv), ciphertext: b64u(ciphertext) };
+}
+async function decryptSecret(ivText, ciphertextText, secret) {
+  const raw = Uint8Array.from(atob(secret), c => c.charCodeAt(0));
+  if (raw.length !== 32) throw new Error("AI_ENCRYPTION_KEY must be base64 for 32 bytes");
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64u(ivText) }, key, fromB64u(ciphertextText));
+  return new TextDecoder().decode(plain);
+}
 async function ensureOwner(db, env) {
   if (!env.OWNER_USERNAME || !env.OWNER_PASSWORD) return;
   const exists = await db.prepare("SELECT id FROM admins WHERE role='OWNER' LIMIT 1").first();
@@ -99,6 +114,46 @@ export default {
       if (!user) return fail("Giriş tələb olunur.", 401);
 
       if (path === "/api/admin/me" && request.method === "GET") return json({ username: user.username, role: user.role, permissions: user.permissions });
+      if (path === "/api/admin/ai-key-status" && request.method === "GET") {
+        if (user.role !== "OWNER") return fail("Yalnız Owner AI açarını idarə edə bilər.", 403);
+        const row = await env.DB.prepare("SELECT value FROM settings WHERE key='gemini_key_cipher'").first();
+        return json({ configured: !!row });
+      }
+      if (path === "/api/admin/ai-key" && request.method === "PUT") {
+        if (user.role !== "OWNER") return fail("Gemini açarını yalnız Owner dəyişə bilər.", 403);
+        if (!env.AI_ENCRYPTION_KEY) return fail("AI şifrələmə açarı serverdə qurulmayıb.", 503);
+        const body = await request.json();
+        const apiKey = String(body.apiKey || "").trim();
+        if (apiKey.length < 20 || apiKey.length > 300) return fail("Gemini API açarı düzgün deyil.");
+        const encrypted = await encryptSecret(apiKey, env.AI_ENCRYPTION_KEY);
+        await env.DB.prepare("INSERT INTO settings (key, value, updated_by, updated_at) VALUES ('gemini_key_cipher', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=excluded.updated_at")
+          .bind(JSON.stringify(encrypted), user.username, Date.now()).run();
+        await audit(env.DB, user, "GEMINI_KEY_UPDATE", "Gemini API key");
+        return json({ ok: true, configured: true });
+      }
+      if (path === "/api/ai/chat" && request.method === "POST") {
+        if (!env.AI_ENCRYPTION_KEY) return fail("AI xidməti serverdə konfiqurasiya edilməyib.", 503);
+        const row = await env.DB.prepare("SELECT value FROM settings WHERE key='gemini_key_cipher'").first();
+        if (!row) return fail("Vexoria AI hələ aktiv edilməyib.", 503);
+        const body = await request.json();
+        const message = String(body.message || "").trim();
+        if (!message || message.length > 2000) return fail("Mesaj 1-2000 simvol arasında olmalıdır.");
+        const encrypted = JSON.parse(row.value);
+        const apiKey = await decryptSecret(encrypted.iv, encrypted.ciphertext, env.AI_ENCRYPTION_KEY);
+        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            model: "gemini-3.8-flash",
+            input: [{ role: "user", content: [{ type: "text", text: "Sən VexoriaLauncher daxilində oyunçulara kömək edən Vexoria AI köməkçisisən. Azərbaycan dilində aydın və qısa cavab ver. Minecraft, launcher, server qaydaları və texniki suallarda kömək et. Təhlükəli və qanunsuz işlərə dair təlimat vermə.\n\nOyunçunun mesajı: " + message }] }]
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) return fail("Gemini xidməti cavab vermədi. API açarını və limitləri yoxla.", 502);
+        const answer = (data.steps || []).filter(x => x.type === "model_output").flatMap(x => x.content || []).filter(x => x.type === "text").map(x => x.text).join("\\n").trim();
+        return json({ answer: answer || "Cavab alınmadı. Yenidən yoxla." });
+      }
+
       if (path === "/api/admins" && request.method === "GET") {
         if (!has(user, "admins.read")) return fail("İcazə yoxdur.", 403);
         const { results } = await env.DB.prepare("SELECT id, minecraft_name, username, role, permissions, created_at FROM admins ORDER BY created_at ASC").all();
