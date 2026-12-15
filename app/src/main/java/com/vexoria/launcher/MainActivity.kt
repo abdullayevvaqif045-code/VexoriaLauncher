@@ -480,7 +480,7 @@ private fun ControlsStudio() {
     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         listOf("VEXORIA PRO", "CLAW", "SIMPLE").forEach { preset -> FilterChip(selected = layout == preset, onClick = { layout = preset }, label = { Text(preset, fontSize = 10.sp) }) }
     }
-    FeatureCard("Seçilmiş profil: \${layout}", "Özəl HUD düzülüşünü bu profildə saxlamaq funksiyası sonrakı mərhələdə qoşulacaq.", Icons.Default.Tune)
+    FeatureCard("Seçilmiş profil: ${layout}", "Özəl HUD düzülüşünü bu profildə saxlamaq funksiyası sonrakı mərhələdə qoşulacaq.", Icons.Default.Tune)
     Text("DÜYMƏ KİTİ", color = Purple, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
     Text("Önizləmədə göstərmək istədiyin düymələri seç.", color = Muted, fontSize = 11.sp)
     Spacer(Modifier.height(8.dp))
@@ -498,9 +498,9 @@ private fun ControlsStudio() {
     }
     Spacer(Modifier.height(16.dp))
     Text("ÖLÇÜ VƏ ŞƏFFAFLIQ", color = Purple, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-    SettingSlider("Joystick ölçüsü", joystickSize, 42f, 78f, { joystickSize = it }, "\${joystickSize.toInt()}%")
-    SettingSlider("Düymə ölçüsü", buttonSize, 38f, 72f, { buttonSize = it }, "\${buttonSize.toInt()}%")
-    SettingSlider("HUD şəffaflığı", opacity, 25f, 100f, { opacity = it }, "\${opacity.toInt()}%")
+    SettingSlider("Joystick ölçüsü", joystickSize, 42f, 78f, { joystickSize = it }, "${joystickSize.toInt()}%")
+    SettingSlider("Düymə ölçüsü", buttonSize, 38f, 72f, { buttonSize = it }, "${buttonSize.toInt()}%")
+    SettingSlider("HUD şəffaflığı", opacity, 25f, 100f, { opacity = it }, "${opacity.toInt()}%")
     OutlinedButton(onClick = {
         layout = "VEXORIA PRO"
         joystickSize = 58f
