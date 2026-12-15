@@ -32,7 +32,7 @@ private val Purple = Color(0xFF9B5CFF)
 private val Muted = Color(0xFFAAA3B8)
 private const val VEXORIA_SITE_URL = "https://site.vexoriamc.xyz"
 
-private enum class AppLanguage(val label: String) { ENGLISH("English"), AZERBAIJANI("Azərbaycan"), TURKISH("Türkçe") }
+private enum class AppLanguage(val label: String) { ENGLISH("English"), Azerbaijan("Azərbaycan"), Turkish("Türkçe") }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
