@@ -141,6 +141,21 @@ export default {
         await audit(env.DB, user, "ADMIN_DELETE", target.username);
         return json({ ok: true });
       }
+      if (path === "/api/settings/theme" && request.method === "GET") {
+        if (!has(user, "theme.read") && user.role !== "OWNER") return fail("İcazə yoxdur.", 403);
+        const setting = await env.DB.prepare("SELECT value FROM settings WHERE key='launcher_theme'").first();
+        return json({ theme: setting?.value || "classic", themes: ["classic", "new_year", "halloween", "novruz", "summer", "winter"] });
+      }
+      if (path === "/api/settings/theme" && request.method === "PUT") {
+        if (!has(user, "theme.change")) return fail("Mövzunu dəyişmək icazən yoxdur.", 403);
+        const body = await request.json();
+        const allowed = ["classic", "new_year", "halloween", "novruz", "summer", "winter"];
+        if (!allowed.includes(body.theme)) return fail("Bu tema mövcud deyil.");
+        await env.DB.prepare("INSERT INTO settings (key, value, updated_by, updated_at) VALUES ('launcher_theme', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=excluded.updated_at")
+          .bind(body.theme, user.username, Date.now()).run();
+        await audit(env.DB, user, "THEME_CHANGE", body.theme);
+        return json({ ok: true, theme: body.theme });
+      }
       if (path === "/api/chat/announce" && request.method === "POST") {
         if (!has(user, "chat.announce")) return fail("İcazə yoxdur.", 403);
         const b = await request.json();
