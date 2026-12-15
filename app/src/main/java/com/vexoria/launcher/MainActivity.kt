@@ -432,15 +432,15 @@ private fun ControlsStudio() {
     var joystickSize by remember { mutableFloatStateOf(58f) }
     var buttonSize by remember { mutableFloatStateOf(54f) }
     var opacity by remember { mutableFloatStateOf(85f) }
-    var selectedButtons by remember { mutableStateOf(setOf("JUMP", "ATTACK", "USE", "SNEAK", "SPRINT", "INVENTORY", "CHAT", "DROP", "SWAP", "PERSPECTIVE")) }
-    val availableButtons = listOf("JUMP", "ATTACK", "USE", "SNEAK", "SPRINT", "INVENTORY", "CHAT", "DROP", "SWAP", "PERSPECTIVE", "PAUSE", "SCREENSHOT")
+    var selectedButtons by remember { mutableStateOf(setOf("JUMP", "ATTACK", "USE", "SNEAK", "SPRINT", "INVENTORY", "CHAT", "DROP", "SWAP", "PERSPECTIVE", "MENU", "SHOP", "HOME", "SPAWN", "QUEST")) }
+    val availableButtons = listOf("JUMP", "ATTACK", "USE", "SNEAK", "SPRINT", "INVENTORY", "CHAT", "DROP", "SWAP", "PERSPECTIVE", "PAUSE", "SCREENSHOT", "MENU", "SHOP", "HOME", "SPAWN", "QUEST")
     PageHeading("VEXORIA CONTROL LAB", "Joystikini və oyun düymələrini öz üslubunda qur.")
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF211631))) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("TOUCH HUD • LIVE PREVIEW", color = Color(0xFFD7B8FF), fontSize = 10.sp, letterSpacing = 1.5.sp)
-                    Text("Mobil idarəetmə görünüşü", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("Minecraft • Vexoria Network HUD", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 }
                 Surface(color = Color(0xFF392454), shape = RoundedCornerShape(30.dp)) {
                     Text("CUSTOM", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = Color(0xFFE1CCFF), fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -450,22 +450,33 @@ private fun ControlsStudio() {
             Box(Modifier.fillMaxWidth().height(255.dp).background(Brush.linearGradient(listOf(Color(0xFF29223B), Color(0xFF11101A))), RoundedCornerShape(18.dp)).padding(12.dp)) {
                 Text("VEXORIA • HUD", color = Color(0xFF6F6680), fontSize = 9.sp, modifier = Modifier.align(Alignment.TopCenter))
                 Box(Modifier.align(Alignment.BottomStart).padding(start = 7.dp, bottom = 8.dp)) { JoystickPreview(size = joystickSize.dp) }
+                Column(Modifier.align(Alignment.TopEnd).padding(end = 3.dp, top = 24.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if ("MENU" in selectedButtons) HudButton("MENU", buttonSize.dp * 0.62f, opacity / 100f)
+                        if ("SHOP" in selectedButtons) HudButton("SHOP", buttonSize.dp * 0.62f, opacity / 100f)
+                        if ("QUEST" in selectedButtons) HudButton("QUEST", buttonSize.dp * 0.62f, opacity / 100f)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if ("HOME" in selectedButtons) HudButton("HOME", buttonSize.dp * 0.62f, opacity / 100f)
+                        if ("SPAWN" in selectedButtons) HudButton("SPAWN", buttonSize.dp * 0.62f, opacity / 100f)
+                    }
+                }
                 Column(Modifier.align(Alignment.BottomEnd).padding(end = 5.dp, bottom = 7.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if ("SNEAK" in selectedButtons) HudButton("SNEAK", buttonSize.dp * 0.72f)
-                        if ("SPRINT" in selectedButtons) HudButton("RUN", buttonSize.dp * 0.72f)
-                        if ("JUMP" in selectedButtons) HudButton("JUMP", buttonSize.dp)
+                        if ("SNEAK" in selectedButtons) HudButton("SNEAK", buttonSize.dp * 0.72f, opacity / 100f)
+                        if ("SPRINT" in selectedButtons) HudButton("RUN", buttonSize.dp * 0.72f, opacity / 100f)
+                        if ("JUMP" in selectedButtons) HudButton("JUMP", buttonSize.dp, opacity / 100f)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if ("INVENTORY" in selectedButtons) HudButton("BAG", buttonSize.dp * 0.72f)
-                        if ("USE" in selectedButtons) HudButton("USE", buttonSize.dp)
-                        if ("ATTACK" in selectedButtons) HudButton("HIT", buttonSize.dp * 1.12f)
+                        if ("INVENTORY" in selectedButtons) HudButton("BAG", buttonSize.dp * 0.72f, opacity / 100f)
+                        if ("USE" in selectedButtons) HudButton("USE", buttonSize.dp, opacity / 100f)
+                        if ("ATTACK" in selectedButtons) HudButton("HIT", buttonSize.dp * 1.12f, opacity / 100f)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        if ("CHAT" in selectedButtons) HudButton("CHAT", buttonSize.dp * 0.58f)
-                        if ("DROP" in selectedButtons) HudButton("DROP", buttonSize.dp * 0.58f)
-                        if ("SWAP" in selectedButtons) HudButton("SWAP", buttonSize.dp * 0.58f)
-                        if ("PERSPECTIVE" in selectedButtons) HudButton("VIEW", buttonSize.dp * 0.58f)
+                        if ("CHAT" in selectedButtons) HudButton("CHAT", buttonSize.dp * 0.58f, opacity / 100f)
+                        if ("DROP" in selectedButtons) HudButton("DROP", buttonSize.dp * 0.58f, opacity / 100f)
+                        if ("SWAP" in selectedButtons) HudButton("SWAP", buttonSize.dp * 0.58f, opacity / 100f)
+                        if ("PERSPECTIVE" in selectedButtons) HudButton("VIEW", buttonSize.dp * 0.58f, opacity / 100f)
                     }
                 }
                 Text("PREVIEW ONLY", color = Color(0xFF827A91), fontSize = 8.sp, modifier = Modifier.align(Alignment.TopEnd))
@@ -506,7 +517,7 @@ private fun ControlsStudio() {
         joystickSize = 58f
         buttonSize = 54f
         opacity = 85f
-        selectedButtons = setOf("JUMP", "ATTACK", "USE", "SNEAK", "SPRINT", "INVENTORY", "CHAT", "DROP", "SWAP", "PERSPECTIVE")
+        selectedButtons = setOf("JUMP", "ATTACK", "USE", "SNEAK", "SPRINT", "INVENTORY", "CHAT", "DROP", "SWAP", "PERSPECTIVE", "MENU", "SHOP", "HOME", "SPAWN", "QUEST")
     }, modifier = Modifier.fillMaxWidth()) {
         Icon(Icons.Default.RestartAlt, null)
         Spacer(Modifier.width(8.dp))
@@ -525,9 +536,10 @@ private fun JoystickPreview(size: androidx.compose.ui.unit.Dp) {
 }
 
 @Composable
-private fun HudButton(label: String, size: androidx.compose.ui.unit.Dp) {
-    Box(Modifier.size(size).background(Color(0xAA6845A0), RoundedCornerShape(100.dp)), contentAlignment = Alignment.Center) {
-        Text(label, color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+private fun HudButton(label: String, size: androidx.compose.ui.unit.Dp, opacity: Float = 0.85f) {
+    val serverAction = label in setOf("MENU", "SHOP", "QUEST", "HOME", "SPAWN")
+    Box(Modifier.size(size).background(if (serverAction) Color(0xFF8A5AC8).copy(alpha = opacity) else Color(0xFF41404B).copy(alpha = opacity), RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+        Text(label, color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Black)
     }
 }
 
