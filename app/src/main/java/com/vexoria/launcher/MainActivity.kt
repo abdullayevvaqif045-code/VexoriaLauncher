@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -27,6 +28,7 @@ private val Night = Color(0xFF090811)
 private val Panel = Color(0xFF171323)
 private val Purple = Color(0xFF9B5CFF)
 private val Muted = Color(0xFFAAA3B8)
+private const val VEXORIA_SITE_URL = "https://site.vexoriamc.xyz"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +58,7 @@ private fun AuthScreen(onContinue: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("Sayt hesabınla daxil ol.") }
+    val uriHandler = LocalUriHandler.current
 
     Box(
         modifier = Modifier.fillMaxSize().background(
@@ -90,6 +93,9 @@ private fun AuthScreen(onContinue: () -> Unit) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("Hesabına daxil ol", fontSize = 23.sp, fontWeight = FontWeight.Bold)
                     Text("Vexoria saytında qeydiyyatdan keçdiyin hesabı istifadə et.", color = Muted, fontSize = 13.sp)
+                    TextButton(onClick = { uriHandler.openUri(VEXORIA_SITE_URL) }, contentPadding = PaddingValues(0.dp)) {
+                        Text("Qeydiyyat saytı: site.vexoriamc.xyz", color = Purple, fontSize = 12.sp)
+                    }
                     OutlinedTextField(
                         value = username, onValueChange = { username = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -106,7 +112,7 @@ private fun AuthScreen(onContinue: () -> Unit) {
                         shape = RoundedCornerShape(14.dp)
                     )
                     Button(
-                        onClick = { message = "Saytın hesab sistemi hələ qoşulmayıb. Saytın URL/API məlumatı lazımdır." },
+                        onClick = { message = "Sayt ünvanı əlavə edildi. Giriş sistemi sayt hazır olduqdan sonra qoşulacaq." },
                         enabled = username.isNotBlank() && password.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(15.dp)
