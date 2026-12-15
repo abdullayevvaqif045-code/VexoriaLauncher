@@ -18,7 +18,11 @@ async function passwordHash(password, salt = crypto.getRandomValues(new Uint8Arr
 }
 async function verifyPassword(password, salt, expected) {
   const result = await passwordHash(password, fromB64u(salt));
-  return result.hash === expected;
+  const a = fromB64u(result.hash), b = fromB64u(expected);
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
 }
 async function sign(payload, secret) {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -41,8 +45,14 @@ async function ensureOwner(db, env) {
   const exists = await db.prepare("SELECT id FROM admins WHERE role='OWNER' LIMIT 1").first();
   if (!exists) {
     const creds = await passwordHash(env.OWNER_PASSWORD);
-    await db.prepare("INSERT INTO admins (minecraft_name, username, password_hash, password_salt, role, permissions, created_at) VALUES (?, ?, ?, ?, 'OWNER', ?, ?)")
-      .bind("Owner", env.OWNER_USERNAME, creds.hash, creds.salt, JSON.stringify(["*"]), Date.now()).run();
+    try {
+      await db.prepare("INSERT INTO admins (minecraft_name, username, password_hash, password_salt, role, permissions, created_at) VALUES (?, ?, ?, ?, 'OWNER', ?, ?)")
+        .bind("Owner", env.OWNER_USERNAME, creds.hash, creds.salt, JSON.stringify(["*"]), Date.now()).run();
+    } catch {
+      // Another cold start may have created the single Owner at the same time.
+      const ownerNowExists = await db.prepare("SELECT id FROM admins WHERE role='OWNER' LIMIT 1").first();
+      if (!ownerNowExists) throw new Error("Owner initialization failed");
+    }
   }
 }
 async function auth(request, env) {
