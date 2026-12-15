@@ -5,7 +5,7 @@ plugins {
 group = "com.vexoria"
 version = "1.0.0"
 
-repositories { mavenCentral() }
+repositories {\n    mavenCentral()\n    maven("https://repo.papermc.io/repository/maven-public/")\n}
 
 dependencies {
     compileOnly("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT")
