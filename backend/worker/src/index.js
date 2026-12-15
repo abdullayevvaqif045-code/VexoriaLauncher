@@ -167,25 +167,6 @@ export default {
         await audit(env.DB, user, "THEME_CHANGE", body.theme);
         return json({ ok: true, theme: body.theme });
       }
-      if (path === "/api/chat/announce" && request.method === "POST") {
-        if (!has(user, "chat.announce")) return fail("İcazə yoxdur.", 403);
-        const b = await request.json();
-        const message = String(b.message || "").trim();
-        if (!message || message.length > 240) return fail("Mesaj 1-240 simvol olmalıdır.");
-        await env.DB.prepare("INSERT INTO announcements (message, sender, created_at, delivered) VALUES (?, ?, ?, 0)")
-          .bind(message, user.username, Date.now()).run();
-        await audit(env.DB, user, "CHAT_ANNOUNCE", message.slice(0, 80));
-        return json({ ok: true, queued: true }, 202);
-      }
-      if (path === "/api/plugin/announcements" && request.method === "GET") {
-        if (!env.PLUGIN_SHARED_KEY || request.headers.get("X-Plugin-Key") !== env.PLUGIN_SHARED_KEY) return fail("Plugin icazəsi yoxdur.", 401);
-        const { results } = await env.DB.prepare("SELECT id, message, sender FROM announcements WHERE delivered=0 ORDER BY id ASC LIMIT 20").all();
-        if (results.length) {
-          const ids = results.map(x => x.id);
-          await env.DB.prepare("UPDATE announcements SET delivered=1 WHERE id IN (" + ids.map(() => "?").join(",") + ")").bind(...ids).run();
-        }
-        return json({ announcements: results });
-      }
       return fail("Endpoint tapılmadı.", 404);
     } catch (error) {
       return fail("Server xətası.", 500);
