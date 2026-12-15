@@ -32,6 +32,7 @@ private val Panel = Color(0xFF171323)
 private val Purple = Color(0xFF9B5CFF)
 private val Muted = Color(0xFFAAA3B8)
 private const val VEXORIA_SITE_URL = "https://site.vexoriamc.xyz"
+private const val ADMIN_API_BASE_URL = ""
 
 private enum class AppLanguage(val label: String) { ENGLISH("English"), Azerbaijan("Azərbaycan"), Turkish("Türkçe") }
 
@@ -47,6 +48,8 @@ class MainActivity : ComponentActivity() {
 private fun VexoriaApp() {
     var isLoggedIn by remember { mutableStateOf(false) }
     var language by remember { mutableStateOf(AppLanguage.ENGLISH) }
+    var showAdminLogin by remember { mutableStateOf(false) }
+    var showAdminPanel by remember { mutableStateOf(false) }
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Purple,
         background = Night,
@@ -55,13 +58,17 @@ private fun VexoriaApp() {
         onBackground = Color.White,
         onSurface = Color.White
     )) {
-        if (isLoggedIn) LauncherHome(language = language, onLanguageChange = { language = it }, onLogout = { isLoggedIn = false })
-        else AuthScreen(language = language, onLanguageChange = { language = it }, onContinue = { isLoggedIn = true })
+        when {
+            showAdminPanel -> AdminThemePanel(onBack = { showAdminPanel = false })
+            showAdminLogin -> AdminLoginScreen(onBack = { showAdminLogin = false }, onOpenPanel = { showAdminLogin = false; showAdminPanel = true })
+            isLoggedIn -> LauncherHome(language = language, onLanguageChange = { language = it }, onLogout = { isLoggedIn = false })
+            else -> AuthScreen(language = language, onLanguageChange = { language = it }, onContinue = { isLoggedIn = true }, onAdminClick = { showAdminLogin = true })
+        }
     }
 }
 
 @Composable
-private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onContinue: () -> Unit) {
+private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onContinue: () -> Unit, onAdminClick: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("Sayt hesabınla daxil ol.") }
@@ -135,7 +142,62 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
             }
             Spacer(Modifier.height(16.dp))
             Text(when (language) { AppLanguage.ENGLISH -> "REGISTRATION IS ONLY ON THE VEXORIA WEBSITE"; AppLanguage.Azerbaijan -> "QEYDİYYAT YALNIZ VEXORIA SAYTINDA"; AppLanguage.Turkish -> "KAYIT SADECE VEXORIA WEB SİTESİNDE" }, color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+            TextButton(onClick = onAdminClick) {
+                Icon(Icons.Default.AdminPanelSettings, null, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("ADMIN GİRİŞİ", fontWeight = FontWeight.Bold)
+            }
         }
+    }
+}
+
+
+@Composable
+private fun AdminLoginScreen(onBack: () -> Unit, onOpenPanel: () -> Unit) {
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("Admin hesabı ilə daxil ol.") }
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF211039), Night, Color(0xFF100D1B)))).padding(24.dp), contentAlignment = Alignment.Center) {
+        Card(Modifier.widthIn(max = 440.dp).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp)) {
+            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("VEXORIA ADMIN", fontSize = 22.sp, fontWeight = FontWeight.Black)
+                OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text("Admin istifadəçi adı") }, singleLine = true)
+                OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Şifrə") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                Text(message, color = Color(0xFFFFC76B), fontSize = 12.sp)
+                Button(onClick = { message = "Admin API hələ yerləşdirilməyib. Təhlükəsizlik üçün giriş serverə qoşulmadan aktiv edilmir." }, modifier = Modifier.fillMaxWidth(), enabled = username.isNotBlank() && password.isNotBlank()) { Text("DAXİL OL") }
+                OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("GERİ") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminThemePanel(onBack: () -> Unit) {
+    val themes = listOf(
+        "Klassik Vexoria", "Yeni il", "Cadılar bayramı", "Novruz", "Yay", "Qış", "Ramazan",
+        "Qurban bayramı", "Milad", "Pasxa", "Sevgililər günü", "28 May – Müstəqillik günü",
+        "8 Noyabr – Zəfər günü", "31 Dekabr – Həmrəylik günü", "29 Oktyabr – Respublika bayramı",
+        "23 Aprel – Uşaqlar bayramı", "19 May – Gənclik və idman bayramı"
+    )
+    var selected by remember { mutableStateOf("Klassik Vexoria") }
+    Column(Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(22.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("ADMIN • LAUNCHER TEMALARI", Modifier.weight(1f), color = Purple, fontWeight = FontWeight.Black, fontSize = 20.sp)
+            TextButton(onClick = onBack) { Text("GERİ") }
+        }
+        Text("Adminin seçdiyi tema bütün istifadəçilərin launcher görünüşünə tətbiq olunacaq.", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(14.dp))
+        themes.forEach { title ->
+            Card(Modifier.fillMaxWidth().padding(bottom = 7.dp).clickable { selected = title }, colors = CardDefaults.cardColors(containerColor = if (selected == title) Color(0xFF382253) else Panel), shape = RoundedCornerShape(14.dp)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (selected == title) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked, null, tint = Purple)
+                    Spacer(Modifier.width(10.dp))
+                    Text(title, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        Text("Seçilən tema: " + selected, color = Color.White)
+        Text("Qlobal yadda saxlama üçün admin API-nin yerləşdirilməsi və giriş bağlantısı lazımdır.", color = Color(0xFFFFC76B), fontSize = 12.sp)
     }
 }
 
