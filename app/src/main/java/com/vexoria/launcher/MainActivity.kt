@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -85,15 +87,11 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                modifier = Modifier.size(76.dp).background(
-                    Brush.linearGradient(listOf(Purple, Color(0xFF5427A5))),
-                    RoundedCornerShape(24.dp)
-                ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.CatchingPokemon, null, tint = Color.White, modifier = Modifier.size(42.dp))
-            }
+            Image(
+                painter = painterResource(id = R.drawable.vexoria_logo),
+                contentDescription = "Vexoria Launcher logo",
+                modifier = Modifier.size(112.dp)
+            )
             Spacer(Modifier.height(18.dp))
             LanguagePicker(language = language, onLanguageChange = onLanguageChange)
             Spacer(Modifier.height(14.dp))
