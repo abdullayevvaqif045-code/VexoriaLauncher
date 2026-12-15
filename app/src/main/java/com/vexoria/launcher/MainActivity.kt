@@ -133,10 +133,9 @@ private fun AuthScreen(onContinue: () -> Unit) {
 @Composable
 private fun LauncherHome(onLogout: () -> Unit) {
     var selected by remember { mutableStateOf("Home") }
-    var selectedServer by remember { mutableStateOf("play.vexoriamc.xyz") }
     var modSearch by remember { mutableStateOf("") }
     var modCategory by remember { mutableStateOf("Hamısı") }
-    val sections = listOf("Home", "Servers", "Versions", "Mods", "Skins", "Capes", "Controls", "Performance", "Settings")
+    val sections = listOf("Home", "Versions", "Mods", "Skins", "Capes", "Controls", "Performance", "Settings")
     val scroll = rememberScrollState()
 
     Row(Modifier.fillMaxSize().background(Night)) {
@@ -151,7 +150,6 @@ private fun LauncherHome(onLogout: () -> Unit) {
                     icon = {
                         Icon(
                             when (item) {
-                                "Servers" -> Icons.Default.Dns
                                 "Versions" -> Icons.Default.Extension
                                 "Mods" -> Icons.Default.GridView
                                 "Skins" -> Icons.Default.Face
@@ -201,15 +199,8 @@ private fun LauncherHome(onLogout: () -> Unit) {
                         Column(Modifier.padding(22.dp)) {
                             Text("VEXORIA NETWORK", color = Color(0xFFD6B7FF), fontSize = 10.sp, letterSpacing = 2.sp)
                             Spacer(Modifier.height(7.dp))
-                            Text("Dünyanın ən qəşəng serveri", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                            Text("play.vexoriamc.xyz", color = Muted, fontSize = 13.sp)
-                            Spacer(Modifier.height(15.dp))
-                            Button(onClick = { selected = "Servers" }, modifier = Modifier.fillMaxWidth()) {
-                                Icon(Icons.Default.PlayArrow, null)
-                                Spacer(Modifier.width(7.dp))
-                                Text("Serverlərə bax")
-                            }
-                            Text("İlkin server: $selectedServer", color = Muted, fontSize = 11.sp)
+                            Text("Minecraft dünyasına xoş gəlmisən", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                            Text("Server ünvanları oyun daxilində Çoxoyunculu bölməsində görünəcək.", color = Muted, fontSize = 13.sp)
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -259,31 +250,6 @@ private fun LauncherHome(onLogout: () -> Unit) {
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
-                }
-
-                "Servers" -> {
-                    PageHeading("Serverlər", "İstədiyin Vexoria serverini seç.")
-                    listOf("play.vexoriamc.xyz", "oyna.vexoriamc.xyz").forEach { address ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 11.dp),
-                            onClick = { selectedServer = address },
-                            shape = RoundedCornerShape(19.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (selectedServer == address) Color(0xFF302047) else Panel
-                            )
-                        ) {
-                            Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Dns, null, tint = Purple)
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text("Dünyanın ən qəşəng serveri", fontWeight = FontWeight.Bold)
-                                    Text(address, color = Muted, fontSize = 12.sp)
-                                }
-                                if (selectedServer == address) Icon(Icons.Default.CheckCircle, null, tint = Purple)
-                            }
-                        }
-                    }
-                    InfoNote("İlkin server play.vexoriamc.xyz seçilib. Real qoşulma Minecraft mühərriki əlavə ediləndən sonra aktiv olacaq.")
                 }
 
                 "Versions" -> {
