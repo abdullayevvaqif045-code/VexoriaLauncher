@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
         description = "Vexoria admin announcements for Velocity")
 public final class VexoriaBridge {
     private static final Pattern ITEM = Pattern.compile(
-        "\\{\\s*\\"id\\":(\\d+),\\s*\\"message\\":\\"((?:\\\\.|[^\\"])*)\\",\\s*\\"sender\\":\\"((?:\\\\.|[^\\"])*)\\"\\s*\\}"
+        "\\{\"id\":(\\d+),\"message\":\"((?:\\\\.|[^\"\\\\])*)\",\"sender\":\"((?:\\\\.|[^\"\\\\])*)\"\\}"
     );
     private final ProxyServer server;
     private final Logger logger;
@@ -46,7 +46,7 @@ public final class VexoriaBridge {
             Files.createDirectories(dataDirectory);
             Path config = dataDirectory.resolve("config.properties");
             if (!Files.exists(config)) {
-                Files.writeString(config, "apiUrl=https://YOUR-WORKER.workers.dev\\npluginKey=SET_A_LONG_RANDOM_SECRET_HERE\\n");
+                Files.writeString(config, "apiUrl=https://YOUR-WORKER.workers.dev\npluginKey=SET_A_LONG_RANDOM_SECRET_HERE\n");
                 logger.warn("VexoriaBridge config created. Set apiUrl and pluginKey, then restart Velocity.");
                 return;
             }
