@@ -47,12 +47,42 @@ jobs:
             --exclude='ZalithLauncher/gradle.properties'
 
           mkdir -p ZalithLauncher/src/main/res/drawable
-          cp /tmp/vexoria-brand/vexoria_logo.xml ZalithLauncher/src/main/res/drawable/ic_launcher_foreground.xml
+          cat > ZalithLauncher/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#FFFFFF" android:pathData="M20,25 L37,25 L54,65 L71,25 L88,25 L54,91 Z" />
+              <path android:fillColor="#050507" android:pathData="M43,38 L52,38 L54,44 L56,38 L65,38 L54,64 Z" />
+              <path android:fillColor="#00000000" android:strokeColor="#66FFFFFF" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M15,68 C25,84 73,83 94,42" />
+              <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.1" android:pathData="M12,68 C26,92 76,84 96,38" />
+          </vector>
+          EOF
+
+          cat > ZalithLauncher/src/main/res/drawable/ic_launcher_monochrome.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#FFFFFF" android:pathData="M20,25 L37,25 L54,65 L71,25 L88,25 L54,91 Z" />
+          </vector>
+          EOF
+
+          cat > ZalithLauncher/src/main/res/values/ic_launcher_background.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#050507</color>
+          </resources>
+          EOF
           sed -i 's/rootProject.name = "KarabakhLauncher"/rootProject.name = "VexoriaLauncher"/' settings.gradle.kts
           chmod +x gradlew
 
           cat > ZalithLauncher/gradle.properties <<'EOF'
-          launcher_name=VexoriaMC Launcher (Unofficial Modified Version)
+          launcher_name=VexoriaLauncher (Unofficial Modified Version)
           launcher_app_name=VexoriaLauncher
           launcher_short_name=Vexoria
           url_home=https://github.com/abdullayevvaqif045-code/VexoriaLauncher
