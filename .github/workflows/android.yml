@@ -50,28 +50,28 @@ jobs:
           cp /tmp/vexoria-brand/vexoria_logo.xml ZalithLauncher/src/main/res/drawable/ic_launcher_foreground.xml
 
           cat > ZalithLauncher/gradle.properties <<'EOF'
-launcher_name=VexoriaMC Launcher (Unofficial Modified Version)
-launcher_app_name=VexoriaLauncher
-launcher_short_name=Vexoria
-url_home=https://github.com/abdullayevvaqif045-code/VexoriaLauncher
-launcher_version_code=100
-launcher_version_name=1.0.0
-EOF
+          launcher_name=VexoriaMC Launcher (Unofficial Modified Version)
+          launcher_app_name=VexoriaLauncher
+          launcher_short_name=Vexoria
+          url_home=https://github.com/abdullayevvaqif045-code/VexoriaLauncher
+          launcher_version_code=100
+          launcher_version_name=1.0.0
+          EOF
 
           cat > README.md <<'EOF'
-# VexoriaLauncher
+          # VexoriaLauncher
 
-VexoriaLauncher is an unofficial modified Android launcher based on the open-source KarabakhLauncher2 project.
+          VexoriaLauncher is an unofficial modified Android launcher based on the open-source KarabakhLauncher2 project.
 
-- App name: VexoriaLauncher
-- Branding: original Vexoria white V logo retained
-- Launcher engine and Android modules: migrated from KarabakhLauncher2
-- Main source: https://github.com/abdullayevvaqif045-code/KarabakhLauncher2
+          - App name: VexoriaLauncher
+          - Branding: original Vexoria white V logo retained
+          - Launcher engine and Android modules: migrated from KarabakhLauncher2
+          - Main source: https://github.com/abdullayevvaqif045-code/KarabakhLauncher2
 
-This is an unofficial modified version and is not affiliated with the upstream project authors. Copyright notices and applicable open-source license files are retained. This project is distributed under GPL-3.0 where applicable.
+          This is an unofficial modified version and is not affiliated with the upstream project authors. Copyright notices and applicable open-source license files are retained. This project is distributed under GPL-3.0 where applicable.
 
-The upstream project's proprietary User Agreement and Privacy Policy documents are not included.
-EOF
+          The upstream project's proprietary User Agreement and Privacy Policy documents are not included.
+          EOF
 
       - name: Commit migrated source into VexoriaLauncher
         run: |
