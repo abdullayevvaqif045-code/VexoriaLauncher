@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,7 +38,6 @@ private val Night = Color(0xFF090811)
 private val Panel = Color(0xFF171323)
 private val Purple = Color(0xFF9B5CFF)
 private val Muted = Color(0xFFAAA3B8)
-private const val VEXORIA_SITE_URL = "https://abdullayevvaqif045-code.github.io/VexoriaLauncher/"
 private const val ADMIN_API_BASE_URL = "https://api.vexoriamc.xyz"
 
 private enum class AppLanguage(val label: String) { ENGLISH("English"), Azerbaijan("Azərbaycan"), Turkish("Türkçe") }
@@ -76,10 +74,14 @@ private fun VexoriaApp() {
 
 @Composable
 private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onContinue: () -> Unit, onAdminClick: () -> Unit) {
+    var registerMode by remember { mutableStateOf(false) }
+    var minecraftName by remember { mutableStateOf("") }
+    var discordName by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("Sayt hesabınla daxil ol.") }
-    val uriHandler = LocalUriHandler.current
+    var message by remember { mutableStateOf("Hesabına daxil ol və ya yeni hesab yarat.") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Box(
         modifier = Modifier.fillMaxSize().background(
@@ -95,73 +97,110 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
             Image(
                 painter = painterResource(id = R.drawable.vexoria_logo),
                 contentDescription = "Vexoria Launcher logo",
-                modifier = Modifier.size(112.dp)
+                modifier = Modifier.size(100.dp)
             )
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(12.dp))
             LanguagePicker(language = language, onLanguageChange = onLanguageChange)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Text("VEXORIA", fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
             Text("MINECRAFT JAVA LAUNCHER", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(20.dp))
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = 0.96f)),
                 shape = RoundedCornerShape(26.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text(when (language) { AppLanguage.ENGLISH -> "Sign in"; AppLanguage.Azerbaijan -> "Hesabına daxil ol"; AppLanguage.Turkish -> "Hesabına giriş yap" }, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Text(when (language) { AppLanguage.ENGLISH -> "Use the account you registered on the Vexoria website."; AppLanguage.Azerbaijan -> "Vexoria saytında qeydiyyatdan keçdiyin hesabı istifadə et."; AppLanguage.Turkish -> "Vexoria sitesinde kayıt olduğun hesabı kullan." }, color = Muted, fontSize = 13.sp)
-                    TextButton(onClick = { uriHandler.openUri(VEXORIA_SITE_URL) }, contentPadding = PaddingValues(0.dp)) {
-                        Text(when (language) { AppLanguage.ENGLISH -> "Register at: abdullayevvaqif045-code.github.io/VexoriaLauncher"; AppLanguage.Azerbaijan -> "Qeydiyyat saytı: abdullayevvaqif045-code.github.io/VexoriaLauncher"; AppLanguage.Turkish -> "Kayıt ol: abdullayevvaqif045-code.github.io/VexoriaLauncher" }, color = Purple, fontSize = 12.sp)
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        if (registerMode) "Hesab yarat" else "Hesabına daxil ol",
+                        fontSize = 23.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (registerMode) "Qeydiyyat birbaşa Vexoria Launcher daxilində edilir."
+                        else "Vexoria hesabınla launcher-ə daxil ol.",
+                        color = Muted, fontSize = 13.sp
+                    )
+                    if (registerMode) {
+                        OutlinedTextField(
+                            value = minecraftName, onValueChange = { minecraftName = it },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            label = { Text("Minecraft adı") },
+                            leadingIcon = { Icon(Icons.Default.SportsEsports, null) },
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        OutlinedTextField(
+                            value = discordName, onValueChange = { discordName = it },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            label = { Text("Discord adı") },
+                            leadingIcon = { Icon(Icons.Default.Chat, null) },
+                            shape = RoundedCornerShape(14.dp)
+                        )
                     }
                     OutlinedTextField(
                         value = username, onValueChange = { username = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text(when (language) { AppLanguage.ENGLISH -> "Username"; AppLanguage.Azerbaijan -> "İstifadəçi adı"; AppLanguage.Turkish -> "Kullanıcı adı" }) },
+                        label = { Text("İstifadəçi adı") },
                         leadingIcon = { Icon(Icons.Default.Person, null) },
                         shape = RoundedCornerShape(14.dp)
                     )
                     OutlinedTextField(
                         value = password, onValueChange = { password = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text(when (language) { AppLanguage.ENGLISH -> "Password"; AppLanguage.Azerbaijan -> "Şifrə"; AppLanguage.Turkish -> "Şifre" }) },
+                        label = { Text("Şifrə") },
                         leadingIcon = { Icon(Icons.Default.Lock, null) },
                         visualTransformation = PasswordVisualTransformation(),
                         shape = RoundedCornerShape(14.dp)
                     )
-                    val scope = rememberCoroutineScope()
-                    var busy by remember { mutableStateOf(false) }
                     Button(
                         onClick = {
                             if (!busy) {
                                 busy = true
                                 scope.launch {
                                     try {
-                                        val result = playerLoginRequest(username.trim(), password)
-                                        if (result.optString("token").isBlank()) throw IllegalStateException("Server giriş tokeni qaytarmadı.")
-                                        password = ""
-                                        message = "Giriş uğurludur. Vexoria-ya xoş gəldin!"
-                                        onContinue()
+                                        if (registerMode) {
+                                            playerRegisterRequest(minecraftName.trim(), discordName.trim(), username.trim(), password)
+                                            password = ""
+                                            registerMode = false
+                                            message = "Qeydiyyat uğurludur. İndi hesabına daxil ol."
+                                        } else {
+                                            val result = playerLoginRequest(username.trim(), password)
+                                            if (result.optString("token").isBlank()) throw IllegalStateException("Server giriş tokeni qaytarmadı.")
+                                            password = ""
+                                            message = "Giriş uğurludur. Vexoria-ya xoş gəldin!"
+                                            onContinue()
+                                        }
                                     } catch (e: Exception) {
-                                        message = e.message ?: "Giriş alınmadı. Serveri yoxla."
+                                        message = e.message ?: "Sorğu alınmadı. Server bağlantısını yoxla."
                                     } finally { busy = false }
                                 }
                             }
                         },
-                        enabled = username.isNotBlank() && password.isNotBlank() && !busy,
+                        enabled = username.isNotBlank() && password.isNotBlank() && !busy &&
+                            (!registerMode || (minecraftName.isNotBlank() && discordName.isNotBlank())),
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(15.dp)
                     ) {
-                        Text(if (busy) "YOXLANIR..." else when (language) { AppLanguage.ENGLISH -> "SIGN IN"; AppLanguage.Azerbaijan -> "DAXİL OL"; AppLanguage.Turkish -> "GİRİŞ YAP" }, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(
+                            if (busy) "YOXLANIR..." else if (registerMode) "QEYDİYYATDAN KEÇ" else "DAXİL OL",
+                            fontWeight = FontWeight.Bold, letterSpacing = 1.sp
+                        )
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.Default.ArrowForward, null)
                     }
                     Text(message, color = Color(0xFFC7A8FF), fontSize = 12.sp)
+                    TextButton(
+                        onClick = {
+                            registerMode = !registerMode
+                            message = if (registerMode) "Yeni Vexoria hesabını yarat." else "Mövcud hesabına daxil ol."
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (registerMode) "Artıq hesabın var? Daxil ol" else "Hesabın yoxdur? Qeydiyyatdan keç")
+                    }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Text(when (language) { AppLanguage.ENGLISH -> "REGISTRATION IS ONLY ON THE VEXORIA WEBSITE"; AppLanguage.Azerbaijan -> "QEYDİYYAT YALNIZ VEXORIA SAYTINDA"; AppLanguage.Turkish -> "KAYIT SADECE VEXORIA WEB SİTESİNDE" }, color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+            Spacer(Modifier.height(12.dp))
             TextButton(onClick = onAdminClick) {
                 Icon(Icons.Default.AdminPanelSettings, null, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(7.dp))
@@ -171,6 +210,28 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
     }
 }
 
+private suspend fun playerRegisterRequest(minecraftName: String, discordName: String, username: String, password: String): JSONObject = withContext(Dispatchers.IO) {
+    val connection = (URL(ADMIN_API_BASE_URL.trimEnd('/') + "/api/player/register").openConnection() as HttpURLConnection)
+    try {
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 12000
+        connection.readTimeout = 20000
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.doOutput = true
+        val body = JSONObject()
+            .put("minecraftName", minecraftName)
+            .put("discordName", discordName)
+            .put("username", username)
+            .put("password", password)
+        connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        val result = if (raw.isBlank()) JSONObject() else JSONObject(raw)
+        if (code !in 200..299) throw IllegalStateException(result.optString("error", "Qeydiyyat alınmadı: HTTP $code"))
+        result
+    } finally { connection.disconnect() }
+}
 
 private suspend fun playerLoginRequest(username: String, password: String): JSONObject = withContext(Dispatchers.IO) {
     val connection = (URL(ADMIN_API_BASE_URL.trimEnd('/') + "/api/player/login").openConnection() as HttpURLConnection)
