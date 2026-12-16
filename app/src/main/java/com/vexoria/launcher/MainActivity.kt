@@ -40,7 +40,7 @@ private val Panel = Color(0xFF171323)
 private val Purple = Color(0xFF9B5CFF)
 private val Muted = Color(0xFFAAA3B8)
 private const val VEXORIA_SITE_URL = "https://site.vexoriamc.xyz"
-private const val ADMIN_API_BASE_URL = ""
+private const val ADMIN_API_BASE_URL = "https://api.vexoriamc.xyz"
 
 private enum class AppLanguage(val label: String) { ENGLISH("English"), Azerbaijan("Azərbaycan"), Turkish("Türkçe") }
 
@@ -130,13 +130,30 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                         visualTransformation = PasswordVisualTransformation(),
                         shape = RoundedCornerShape(14.dp)
                     )
+                    val scope = rememberCoroutineScope()
+                    var busy by remember { mutableStateOf(false) }
                     Button(
-                        onClick = { message = "Sayt ünvanı əlavə edildi. Giriş sistemi sayt hazır olduqdan sonra qoşulacaq." },
-                        enabled = username.isNotBlank() && password.isNotBlank(),
+                        onClick = {
+                            if (!busy) {
+                                busy = true
+                                scope.launch {
+                                    try {
+                                        val result = playerLoginRequest(username.trim(), password)
+                                        if (result.optString("token").isBlank()) throw IllegalStateException("Server giriş tokeni qaytarmadı.")
+                                        password = ""
+                                        message = "Giriş uğurludur. Vexoria-ya xoş gəldin!"
+                                        onContinue()
+                                    } catch (e: Exception) {
+                                        message = e.message ?: "Giriş alınmadı. Serveri yoxla."
+                                    } finally { busy = false }
+                                }
+                            }
+                        },
+                        enabled = username.isNotBlank() && password.isNotBlank() && !busy,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(15.dp)
                     ) {
-                        Text(when (language) { AppLanguage.ENGLISH -> "SIGN IN"; AppLanguage.Azerbaijan -> "DAXİL OL"; AppLanguage.Turkish -> "GİRİŞ YAP" }, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(if (busy) "YOXLANIR..." else when (language) { AppLanguage.ENGLISH -> "SIGN IN"; AppLanguage.Azerbaijan -> "DAXİL OL"; AppLanguage.Turkish -> "GİRİŞ YAP" }, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.Default.ArrowForward, null)
                     }
@@ -154,6 +171,25 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
     }
 }
 
+
+private suspend fun playerLoginRequest(username: String, password: String): JSONObject = withContext(Dispatchers.IO) {
+    val connection = (URL(ADMIN_API_BASE_URL.trimEnd('/') + "/api/player/login").openConnection() as HttpURLConnection)
+    try {
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 12000
+        connection.readTimeout = 20000
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.doOutput = true
+        val body = JSONObject().put("username", username).put("password", password)
+        connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        val result = if (raw.isBlank()) JSONObject() else JSONObject(raw)
+        if (code !in 200..299) throw IllegalStateException(result.optString("error", "Giriş alınmadı: HTTP $code"))
+        result
+    } finally { connection.disconnect() }
+}
 
 private suspend fun adminRequest(path: String, method: String = "GET", token: String? = null, body: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
     if (ADMIN_API_BASE_URL.isBlank()) throw IllegalStateException("Admin API ünvanı hələ konfiqurasiya edilməyib.")
