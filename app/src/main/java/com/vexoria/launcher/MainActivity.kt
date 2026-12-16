@@ -54,27 +54,9 @@ class MainActivity : ComponentActivity() {
 private fun VexoriaApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("vexoria_launcher", android.content.Context.MODE_PRIVATE) }
-    var playerToken by remember { mutableStateOf(prefs.getString("player_token", null)) }
-    var authChecked by remember { mutableStateOf(playerToken == null) }
-    var isLoggedIn by remember { mutableStateOf(false) }
+    var localName by remember { mutableStateOf(prefs.getString("local_account_name", null)) }
     var language by remember { mutableStateOf(AppLanguage.ENGLISH) }
-    LaunchedEffect(playerToken) {
-        if (playerToken == null) {
-            isLoggedIn = false
-            authChecked = true
-        } else {
-            try {
-                playerMeRequest(playerToken!!)
-                isLoggedIn = true
-            } catch (_: Exception) {
-                prefs.edit().remove("player_token").apply()
-                playerToken = null
-                isLoggedIn = false
-            } finally {
-                authChecked = true
-            }
-        }
-    }
+
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Purple,
         background = Night,
@@ -83,32 +65,55 @@ private fun VexoriaApp() {
         onBackground = Color.White,
         onSurface = Color.White
     )) {
-        when {
-            !authChecked -> Box(Modifier.fillMaxSize().background(Night), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Purple) }
-            isLoggedIn -> LauncherHome(language = language, onLanguageChange = { language = it }, onLogout = {
-                prefs.edit().remove("player_token").apply()
-                playerToken = null
-                isLoggedIn = false
-            })
-            else -> AuthScreen(language = language, onLanguageChange = { language = it }, onContinue = { token ->
-                prefs.edit().putString("player_token", token).apply()
-                playerToken = token
-                isLoggedIn = true
-            })
+        if (!localName.isNullOrBlank()) {
+            LauncherHome(
+                language = language,
+                onLanguageChange = { language = it },
+                onLogout = {
+                    prefs.edit().remove("local_account_name").apply()
+                    localName = null
+                }
+            )
+        } else {
+            AuthScreen(
+                language = language,
+                onLanguageChange = { language = it },
+                onContinue = { name ->
+                    prefs.edit().putString("local_account_name", name).apply()
+                    localName = name
+                }
+            )
         }
     }
 }
 
 @Composable
-private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onContinue: (String) -> Unit) {
-    var registerMode by remember { mutableStateOf(false) }
-    var minecraftName by remember { mutableStateOf("") }
-    var discordName by remember { mutableStateOf("") }
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("Hesabına daxil ol və ya yeni hesab yarat.") }
-    var busy by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+private fun AuthScreen(
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+    onContinue: (String) -> Unit
+) {
+    var playerName by remember { mutableStateOf("") }
+    val title = when (language) {
+        AppLanguage.Azerbaijan -> "Oyuna daxil ol"
+        AppLanguage.TURKISH -> "Oyuna giriş yap"
+        AppLanguage.ENGLISH -> "Enter the launcher"
+    }
+    val nameLabel = when (language) {
+        AppLanguage.Azerbaijan -> "Adın"
+        AppLanguage.TURKISH -> "Adın"
+        AppLanguage.ENGLISH -> "Your name"
+    }
+    val continueLabel = when (language) {
+        AppLanguage.Azerbaijan -> "DAXİL OL"
+        AppLanguage.TURKISH -> "GİRİŞ YAP"
+        AppLanguage.ENGLISH -> "CONTINUE"
+    }
+    val hint = when (language) {
+        AppLanguage.Azerbaijan -> "Yalnız adını yazaraq daxil ol."
+        AppLanguage.TURKISH -> "Sadece adını yazarak giriş yap."
+        AppLanguage.ENGLISH -> "Enter using your name only."
+    }
 
     Box(
         modifier = Modifier.fillMaxSize().background(
@@ -138,94 +143,27 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                 shape = RoundedCornerShape(26.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        if (registerMode) "Hesab yarat" else "Hesabına daxil ol",
-                        fontSize = 23.sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        if (registerMode) "Qeydiyyat birbaşa Vexoria Launcher daxilində edilir."
-                        else "Vexoria hesabınla launcher-ə daxil ol.",
-                        color = Muted, fontSize = 13.sp
-                    )
-                    if (registerMode) {
-                        OutlinedTextField(
-                            value = minecraftName, onValueChange = { minecraftName = it },
-                            modifier = Modifier.fillMaxWidth(), singleLine = true,
-                            label = { Text("Minecraft adı") },
-                            leadingIcon = { Icon(Icons.Default.SportsEsports, null) },
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        OutlinedTextField(
-                            value = discordName, onValueChange = { discordName = it },
-                            modifier = Modifier.fillMaxWidth(), singleLine = true,
-                            label = { Text("Discord adı") },
-                            leadingIcon = { Icon(Icons.Default.Chat, null) },
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                    }
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(title, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text(hint, color = Muted, fontSize = 13.sp)
                     OutlinedTextField(
-                        value = username, onValueChange = { username = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("İstifadəçi adı") },
+                        value = playerName,
+                        onValueChange = { playerName = it.take(16).filter { ch -> ch.isLetterOrDigit() || ch == '_' } },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(nameLabel) },
                         leadingIcon = { Icon(Icons.Default.Person, null) },
                         shape = RoundedCornerShape(14.dp)
                     )
-                    OutlinedTextField(
-                        value = password, onValueChange = { password = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Şifrə") },
-                        leadingIcon = { Icon(Icons.Default.Lock, null) },
-                        visualTransformation = PasswordVisualTransformation(),
-                        shape = RoundedCornerShape(14.dp)
-                    )
                     Button(
-                        onClick = {
-                            if (!busy) {
-                                busy = true
-                                scope.launch {
-                                    try {
-                                        if (registerMode) {
-                                            val result = playerRegisterRequest(minecraftName.trim(), discordName.trim(), username.trim(), password)
-                                            val token = result.optString("token")
-                                            if (token.isBlank()) throw IllegalStateException("Qeydiyyat tamamlandı, amma server giriş tokeni qaytarmadı.")
-                                            password = ""
-                                            message = "Qeydiyyat uğurludur. Vexoria-ya xoş gəldin!"
-                                            onContinue(token)
-                                        } else {
-                                            val result = playerLoginRequest(username.trim(), password)
-                                            if (result.optString("token").isBlank()) throw IllegalStateException("Server giriş tokeni qaytarmadı.")
-                                            password = ""
-                                            message = "Giriş uğurludur. Vexoria-ya xoş gəldin!"
-                                            onContinue(result.getString("token"))
-                                        }
-                                    } catch (e: Exception) {
-                                        message = e.message ?: "Sorğu alınmadı. Server bağlantısını yoxla."
-                                    } finally { busy = false }
-                                }
-                            }
-                        },
-                        enabled = username.isNotBlank() && password.isNotBlank() && !busy &&
-                            (!registerMode || (minecraftName.isNotBlank() && discordName.isNotBlank())),
+                        onClick = { onContinue(playerName.trim()) },
+                        enabled = playerName.trim().isNotEmpty(),
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(15.dp)
                     ) {
-                        Text(
-                            if (busy) "YOXLANIR..." else if (registerMode) "QEYDİYYATDAN KEÇ" else "DAXİL OL",
-                            fontWeight = FontWeight.Bold, letterSpacing = 1.sp
-                        )
+                        Text(continueLabel, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.Default.ArrowForward, null)
-                    }
-                    Text(message, color = Color(0xFFC7A8FF), fontSize = 12.sp)
-                    TextButton(
-                        onClick = {
-                            registerMode = !registerMode
-                            message = if (registerMode) "Yeni Vexoria hesabını yarat." else "Mövcud hesabına daxil ol."
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (registerMode) "Artıq hesabın var? Daxil ol" else "Hesabın yoxdur? Qeydiyyatdan keç")
                     }
                 }
             }
