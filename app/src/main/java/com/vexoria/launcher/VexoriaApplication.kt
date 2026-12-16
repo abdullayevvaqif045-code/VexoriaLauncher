@@ -3,10 +3,11 @@ package com.vexoria.launcher
 import android.app.Application
 import android.util.Log
 import java.io.File
+import java.io.PrintWriter
+import java.io.StringWriter
 
 /**
- * Lightweight startup diagnostics, following the defensive initialization
- * approach used by KarabakhLauncher2 without importing its unrelated engine.
+ * Startup crash diagnostics for VexoriaLauncher.
  */
 class VexoriaApplication : Application() {
     override fun onCreate() {
@@ -15,15 +16,18 @@ class VexoriaApplication : Application() {
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             runCatching {
-                val report = File(filesDir, "last-crash.txt")
-                report.writeText(
+                val stackTrace = StringWriter().also { writer ->
+                    throwable.printStackTrace(PrintWriter(writer))
+                }.toString()
+
+                File(filesDir, "last-crash.txt").writeText(
                     buildString {
                         appendLine("VexoriaLauncher crash report")
                         appendLine("Thread: ${thread.name}")
                         appendLine("Android: ${android.os.Build.VERSION.RELEASE}")
                         appendLine("Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
                         appendLine()
-                        throwable.printStackTrace(java.io.PrintWriter(this))
+                        append(stackTrace)
                     }
                 )
             }.onFailure {
