@@ -96,22 +96,22 @@ private fun AuthScreen(
     var playerName by remember { mutableStateOf("") }
     val title = when (language) {
         AppLanguage.Azerbaijan -> "Oyuna daxil ol"
-        AppLanguage.TURKISH -> "Oyuna giriş yap"
+        AppLanguage.Turkish -> "Oyuna giriş yap"
         AppLanguage.ENGLISH -> "Enter the launcher"
     }
     val nameLabel = when (language) {
         AppLanguage.Azerbaijan -> "Adın"
-        AppLanguage.TURKISH -> "Adın"
+        AppLanguage.Turkish -> "Adın"
         AppLanguage.ENGLISH -> "Your name"
     }
     val continueLabel = when (language) {
         AppLanguage.Azerbaijan -> "DAXİL OL"
-        AppLanguage.TURKISH -> "GİRİŞ YAP"
+        AppLanguage.Turkish -> "GİRİŞ YAP"
         AppLanguage.ENGLISH -> "CONTINUE"
     }
     val hint = when (language) {
         AppLanguage.Azerbaijan -> "Yalnız adını yazaraq daxil ol."
-        AppLanguage.TURKISH -> "Sadece adını yazarak giriş yap."
+        AppLanguage.Turkish -> "Sadece adını yazarak giriş yap."
         AppLanguage.ENGLISH -> "Enter using your name only."
     }
 
