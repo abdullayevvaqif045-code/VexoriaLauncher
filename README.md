@@ -1,29 +1,27 @@
 # VexoriaLauncher
 
-VexoriaLauncher — Android üçün Minecraft Java launcher interfeysi və hesab/backend layihəsi.
+VexoriaLauncher — Android üçün Minecraft Java launcher layihəsi.
 
-## Hazır olan hissələr
+## Layihə komponentləri
 
-- Qara-bənövşəyi Jetpack Compose interfeysi və tətbiq loqosu
-- Azərbaycan, Türk və İngilis dili seçimi
-- GitHub Pages qeydiyyat saytı
-- Cloudflare Worker + D1 üçün oyunçu qeydiyyatı və girişi
-- PBKDF2 ilə şifrələrin hash edilməsi
-- Owner/admin girişi, admin hesablarının idarəsi və ümumi launcher teması
-- Gemini API açarının serverdə şifrəli saxlanması üçün backend endpoint-ləri
-- GitHub Actions ilə Pages deploy və Android debug APK build
+- Vexoria hesab saytı: https://abdullayevvaqif045-code.github.io/VexoriaLauncher/
+- Vexoria Android interfeysi və hesab/API inteqrasiyası: bu repozitoriya
+- Minecraft Java mühərriki üçün seçilmiş upstream: [AngelAuraMC/Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android), `v3_openjdk` branch-i
+- Amethyst mühərrikinin lisenziyası: LGPL-3.0. Mühərrik mənbəyi və lisenziya bildirişləri saxlanmalıdır.
 
-## Yayımlama
+## Hazırkı vəziyyət
 
-Sayt və backend ayrı-ayrı xidmətlərdir:
+Vexoria-nın mövcud Android Compose tətbiqi hələ tam Minecraft mühərrikinə birləşdirilməyib. Sayt/API də ayrıca Cloudflare Worker və D1 konfiqurasiyası tələb edir.
 
-- Sayt: https://abdullayevvaqif045-code.github.io/VexoriaLauncher/
-- API: Cloudflare Worker (aktivləşdirilməli və D1 bazasına bağlanmalıdır)
+`Validate Amethyst Minecraft Java engine` GitHub Actions workflow-u upstream mühərriki ayrıca yükləyib debug APK qurmağı yoxlamaq üçündür. Bu workflow-dan çıxan APK Amethyst mühərrik testidir; Vexoria-nın hazır release APK-sı deyil və Vexoria hesab/admin interfeysi ilə inteqrasiya olunmuş sayılmır.
 
-Cloudflare aktivləşdirmə addımları: [backend/worker/DEPLOY.md](backend/worker/DEPLOY.md)
+## Növbəti inteqrasiya mərhələləri
 
-## Məhdudiyyətlər — vacib
+1. Amethyst mühərrikini Vexoria Android tətbiqinə birləşdirmək, launcher identifikatoru və brend resurslarını uyğunlaşdırmaq.
+2. Vexoria login tokenini təhlükəsiz saxlayıb oyunçu sessiyasını yoxlamaq.
+3. Oyun versiyası seçimi, runtime, kitabxana/assets yükləməsi və real oyun başladılmasını sınaqdan keçirmək.
+4. Mod/skin/controls bölmələrini mühərrikin real funksiyalarına bağlamaq.
+5. Cloudflare Worker + D1-i qurub API domenini aktivləşdirmək.
+6. Release signing açarını şəxsi GitHub Actions secrets-də konfiqurasiya edib imzalanmış release hazırlamaq.
 
-Bu repodakı Android tətbiqi hazırda launcher UI/prototipidir. Minecraft Java runtime, oyun versiyalarının yüklənməsi, kitabxana/assets quraşdırılması və oyunun real başladılması hələ tamamlanmayıb. Mod, skin, idarəetmə və performans bölmələrinin bəzi hissələri də önizləmə səviyyəsindədir.
-
-GitHub Actions hazırda imzasız debug APK yaradır. Bu APK test üçün quraşdırıla bilər; geniş yayım üçün ayrıca imzalanmış release build lazımdır.
+Heç bir parol, token, imza açarı və ya API sirri repozitoriyaya commit edilməməlidir.
