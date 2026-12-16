@@ -41,7 +41,6 @@ jobs:
             --exclude='*.pfx' \
             --exclude='*.key' \
             --exclude='.env' \
-            --exclude='**/legal/' \
             --exclude='**/legal-docs/' \
             --exclude='**/legal-docs.*' \
             --exclude='ZalithLauncher/gradle.properties'
@@ -149,6 +148,13 @@ jobs:
         run: |
           STORE_PASS="$(openssl rand -hex 24)"
           KEY_PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -v \
+            -keystore ZalithLauncher/zalith_launcher_debug.jks \
+            -storepass "$STORE_PASS" \
+            -keypass "$KEY_PASS" \
+            -alias movtery_zalith_debug \
+            -dname "CN=VexoriaLauncher, OU=Android, O=Vexoria, L=Baku, ST=Baku, C=AZ" \
+            -keyalg RSA -keysize 2048 -validity 10000
           ./gradlew :ZalithLauncher:assembleDebug --no-daemon \
             -Pdefault_store_password="$STORE_PASS" \
             -Pdefault_key_password="$KEY_PASS"
