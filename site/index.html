@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090f"><title>VexoriaMC — Hesab</title>
+<style>
+:root{color-scheme:dark;--bg:#09090f;--panel:#141420;--line:#29293c;--purple:#9b6cff;--muted:#a8a8bb}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#24133f 0,transparent 48%),var(--bg);color:#fff;font:15px Inter,system-ui,Arial;display:grid;place-items:center;padding:24px}
+main{width:min(100%,440px)}.brand{text-align:center;margin-bottom:25px}.mark{display:inline-grid;place-items:center;width:58px;height:58px;border:1px solid #bda0ff;border-radius:17px;color:white;font-size:35px;font-weight:800;text-shadow:0 0 18px #b18aff;box-shadow:0 0 30px #8d54ff44}.brand h1{margin:12px 0 4px;letter-spacing:3px}.brand p{margin:0;color:var(--muted)}
+.card{background:#12121ddd;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 20px 80px #0008}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}.tabs button,button{border:0;border-radius:11px;padding:12px;color:#fff;background:#242437;font-weight:700;cursor:pointer}.tabs button.active,.primary{background:linear-gradient(110deg,#7544d7,#a45bff)}label{display:block;color:#c9c4d8;font-size:13px;margin:13px 0 6px}input{width:100%;padding:13px 14px;border:1px solid #35354a;border-radius:10px;background:#0b0b13;color:#fff;outline:none}input:focus{border-color:var(--purple)}.primary{width:100%;margin-top:19px;padding:14px}.hint,.status{font-size:13px;color:var(--muted);line-height:1.5}.status{margin-top:14px;min-height:20px}.hidden{display:none!important}.profile{background:#0b0b13;border:1px solid var(--line);padding:16px;border-radius:12px;line-height:1.8}.logout{width:100%;margin-top:12px}.foot{text-align:center;color:#77778c;font-size:12px;margin-top:18px}
+</style></head>
+<body><main>
+<header class="brand"><div class="mark">V</div><h1>VEXORIAMC</h1><p>Hesabına daxil ol və macəraya başla</p></header>
+<section class="card" id="authCard">
+<div class="tabs"><button id="loginTab" class="active" type="button">Giriş</button><button id="registerTab" type="button">Qeydiyyat</button></div>
+<form id="loginForm">
+<label>Sayt istifadəçi adı</label><input name="username" autocomplete="username" minlength="3" required>
+<label>Şifrə</label><input name="password" type="password" autocomplete="current-password" required>
+<button class="primary" type="submit">Daxil ol</button>
+</form>
+<form id="registerForm" class="hidden">
+<label>Minecraft adı</label><input name="minecraftName" placeholder="Oyundakı adın" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required>
+<label>Discord adı</label><input name="discordName" placeholder="Discord istifadəçi adın" maxlength="64" required>
+<label>Sayt istifadəçi adı</label><input name="username" placeholder="Hesab adın" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" required>
+<label>Şifrə</label><input name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+<label>Şifrəni təkrar yaz</label><input name="confirmPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+<p class="hint">Şifrə ən azı 10 simvol olmalıdır. Hesab məlumatların GitHub-da deyil, qorunan verilənlər bazasında saxlanılır.</p>
+<button class="primary" type="submit">Hesab yarat</button>
+</form><div class="status" id="status" role="status"></div></section>
+<section class="card hidden" id="profileCard"><h2>Hesabın hazırdır</h2><div class="profile" id="profile"></div><button class="logout" id="logout" type="button">Çıxış et</button></section>
+<p class="foot">VexoriaMC · Təhlükəsiz hesab sistemi</p>
+</main>
+<script>
+/* Configure the Worker custom domain in Cloudflare, e.g. https://api.vexoriamc.xyz */
+const API_BASE = "https://api.vexoriamc.xyz";
+const $=id=>document.getElementById(id), status=$("status");
+function message(t){status.textContent=t}
+function show(tab){$("loginTab").classList.toggle("active",tab==="login");$("registerTab").classList.toggle("active",tab==="register");$("loginForm").classList.toggle("hidden",tab!=="login");$("registerForm").classList.toggle("hidden",tab!=="register");message("")}
+$("loginTab").onclick=()=>show("login");$("registerTab").onclick=()=>show("register");
+async function api(path,data){const res=await fetch(API_BASE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});let body={};try{body=await res.json()}catch{}if(!res.ok)throw new Error(body.error||"Sorğu alınmadı.");return body}
+function signedIn(profile){$("authCard").classList.add("hidden");$("profileCard").classList.remove("hidden");$("profile").textContent="Minecraft: "+profile.minecraftName+" · Discord: "+profile.discordName+" · Sayt: "+profile.username}
+$("loginForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);message("Giriş edilir…");try{const r=await api("/api/player/login",{username:f.get("username"),password:f.get("password")});localStorage.setItem("vexoria_player_token",r.token);signedIn(r.profile)}catch(err){message(err.message)}};
+$("registerForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(f.get("password")!==f.get("confirmPassword"))return message("Şifrələr eyni deyil.");message("Hesab yaradılır…");try{await api("/api/player/register",{minecraftName:f.get("minecraftName"),discordName:f.get("discordName"),username:f.get("username"),password:f.get("password")});show("login");$("loginForm").elements.username.value=f.get("username");message("Qeydiyyat tamamlandı. İndi daxil ol.")}catch(err){message(err.message)}};
+$("logout").onclick=()=>{localStorage.removeItem("vexoria_player_token");$("profileCard").classList.add("hidden");$("authCard").classList.remove("hidden");show("login")};
+</script></body></html>
