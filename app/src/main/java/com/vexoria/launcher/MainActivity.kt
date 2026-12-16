@@ -90,7 +90,7 @@ private fun VexoriaApp() {
                 playerToken = null
                 isLoggedIn = false
             })
-            else -> AuthScreen(onContinue = { token ->
+            else -> AuthScreen(language = language, onLanguageChange = { language = it }, onContinue = { token ->
                 prefs.edit().putString("player_token", token).apply()
                 playerToken = token
                 isLoggedIn = true
@@ -100,7 +100,7 @@ private fun VexoriaApp() {
 }
 
 @Composable
-private fun AuthScreen(onContinue: (String) -> Unit) {
+private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onContinue: (String) -> Unit) {
     var registerMode by remember { mutableStateOf(false) }
     var minecraftName by remember { mutableStateOf("") }
     var discordName by remember { mutableStateOf("") }
@@ -127,6 +127,7 @@ private fun AuthScreen(onContinue: (String) -> Unit) {
                 modifier = Modifier.size(100.dp)
             )
             Spacer(Modifier.height(12.dp))
+            LanguagePicker(language = language, onLanguageChange = onLanguageChange)
             Spacer(Modifier.height(10.dp))
             Text("VEXORIA", fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
             Text("MINECRAFT JAVA LAUNCHER", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
