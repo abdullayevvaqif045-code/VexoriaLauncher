@@ -110,7 +110,7 @@ export default {
         const token = await sign({ sub: row.id, username: row.username, role: row.role, permissions, exp: Date.now() + 8 * 60 * 60 * 1000 }, env.JWT_SECRET);
         return json({ token, profile: { username: row.username, minecraftName: row.minecraft_name, role: row.role, permissions } });
       }
-      // Public player account registration and login for the Vexoria GitHub Pages website.
+      // Player account registration and login used directly by the Vexoria Android launcher.
       if (path === "/api/player/register" && request.method === "POST") {
         const b = await request.json();
         const minecraftName = String(b.minecraftName || "").trim();
