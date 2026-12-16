@@ -110,7 +110,7 @@ export default {
         const token = await sign({ sub: row.id, username: row.username, role: row.role, permissions, exp: Date.now() + 8 * 60 * 60 * 1000 }, env.JWT_SECRET);
         return json({ token, profile: { username: row.username, minecraftName: row.minecraft_name, role: row.role, permissions } });
       }
-      // Public player account registration and login for site.vexoriamc.xyz.
+      // Public player account registration and login for the Vexoria GitHub Pages website.
       if (path === "/api/player/register" && request.method === "POST") {
         const b = await request.json();
         const minecraftName = String(b.minecraftName || "").trim();
@@ -126,8 +126,11 @@ export default {
           const result = await env.DB.prepare("INSERT INTO players (minecraft_name, discord_name, username, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
             .bind(minecraftName, discordName, username, c.hash, c.salt, Date.now()).run();
           return json({ ok: true, playerId: result.meta.last_row_id, message: "Qeydiyyat tamamlandı. İndi daxil ola bilərsən." }, 201);
-        } catch {
-          return fail("Bu sayt istifadəçi adı, Minecraft adı və ya Discord adı artıq qeydiyyatdadır.", 409);
+        } catch (error) {
+          if (/UNIQUE constraint failed/i.test(String(error?.message || error))) {
+            return fail("Bu sayt istifadəçi adı, Minecraft adı və ya Discord adı artıq qeydiyyatdadır.", 409);
+          }
+          throw error;
         }
       }
       if (path === "/api/player/login" && request.method === "POST") {
@@ -180,6 +183,7 @@ export default {
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify({
             model: "gemini-3.8-flash",
+            store: false,
             input: [{ role: "user", content: [{ type: "text", text: "Sən VexoriaLauncher daxilində oyunçulara kömək edən Vexoria AI köməkçisisən. Azərbaycan dilində aydın və qısa cavab ver. Minecraft, launcher, server qaydaları və texniki suallarda kömək et. Təhlükəli və qanunsuz işlərə dair təlimat vermə.\n\nOyunçunun mesajı: " + message }] }]
           })
         });
@@ -206,7 +210,10 @@ export default {
             .bind(String(b.minecraftName), String(b.username), c.hash, c.salt, b.role, JSON.stringify(b.permissions), Date.now()).run();
           await audit(env.DB, user, "ADMIN_CREATE", b.username);
           return json({ ok: true, id: r.meta.last_row_id }, 201);
-        } catch { return fail("Bu istifadəçi adı artıq mövcuddur.", 409); }
+        } catch (error) {
+          if (/UNIQUE constraint failed/i.test(String(error?.message || error))) return fail("Bu istifadəçi adı artıq mövcuddur.", 409);
+          throw error;
+        }
       }
       const match = path.match(/^\/api\/admins\/(\d+)$/);
       if (match && request.method === "PATCH") {
