@@ -1,20 +1,29 @@
 # VexoriaLauncher
 
-Android üçün Minecraft Java Launcher layihəsi.
+VexoriaLauncher — Android üçün Minecraft Java launcher interfeysi və hesab/backend layihəsi.
 
-## Texnologiyalar
-- Kotlin
-- Jetpack Compose
-- Android Gradle Plugin
+## Hazır olan hissələr
 
-## Hazırkı mərhələ
-- [x] Android layihə skeleti
-- [x] Qara-bənövşəyi başlanğıc interfeysi
-- [x] Login / Register ekran prototipi
-- [x] İlkin launcher paneli
-- [ ] Real hesab/backend sistemi
-- [ ] Minecraft Java runtime və versiya quraşdırılması
-- [ ] Modrinth / CurseForge inteqrasiyası
-- [ ] Skinlər və performans ayarları
+- Qara-bənövşəyi Jetpack Compose interfeysi və tətbiq loqosu
+- Azərbaycan, Türk və İngilis dili seçimi
+- GitHub Pages qeydiyyat saytı
+- Cloudflare Worker + D1 üçün oyunçu qeydiyyatı və girişi
+- PBKDF2 ilə şifrələrin hash edilməsi
+- Owner/admin girişi, admin hesablarının idarəsi və ümumi launcher teması
+- Gemini API açarının serverdə şifrəli saxlanması üçün backend endpoint-ləri
+- GitHub Actions ilə Pages deploy və Android debug APK build
 
-Qeyd: Hazırkı Login/Register yalnız interfeys prototipidir. Hələ real hesab yaratmır və şifrəni serverə göndərmir.
+## Yayımlama
+
+Sayt və backend ayrı-ayrı xidmətlərdir:
+
+- Sayt: https://abdullayevvaqif045-code.github.io/VexoriaLauncher/
+- API: Cloudflare Worker (aktivləşdirilməli və D1 bazasına bağlanmalıdır)
+
+Cloudflare aktivləşdirmə addımları: [backend/worker/DEPLOY.md](backend/worker/DEPLOY.md)
+
+## Məhdudiyyətlər — vacib
+
+Bu repodakı Android tətbiqi hazırda launcher UI/prototipidir. Minecraft Java runtime, oyun versiyalarının yüklənməsi, kitabxana/assets quraşdırılması və oyunun real başladılması hələ tamamlanmayıb. Mod, skin, idarəetmə və performans bölmələrinin bəzi hissələri də önizləmə səviyyəsindədir.
+
+GitHub Actions hazırda imzasız debug APK yaradır. Bu APK test üçün quraşdırıla bilər; geniş yayım üçün ayrıca imzalanmış release build lazımdır.
