@@ -39,7 +39,7 @@ private val Night = Color(0xFF090811)
 private val Panel = Color(0xFF171323)
 private val Purple = Color(0xFF9B5CFF)
 private val Muted = Color(0xFFAAA3B8)
-private const val VEXORIA_SITE_URL = "https://site.vexoriamc.xyz"
+private const val VEXORIA_SITE_URL = "https://abdullayevvaqif045-code.github.io/VexoriaLauncher/"
 private const val ADMIN_API_BASE_URL = "https://api.vexoriamc.xyz"
 
 private enum class AppLanguage(val label: String) { ENGLISH("English"), Azerbaijan("Azərbaycan"), Turkish("Türkçe") }
@@ -113,7 +113,7 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                     Text(when (language) { AppLanguage.ENGLISH -> "Sign in"; AppLanguage.Azerbaijan -> "Hesabına daxil ol"; AppLanguage.Turkish -> "Hesabına giriş yap" }, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                     Text(when (language) { AppLanguage.ENGLISH -> "Use the account you registered on the Vexoria website."; AppLanguage.Azerbaijan -> "Vexoria saytında qeydiyyatdan keçdiyin hesabı istifadə et."; AppLanguage.Turkish -> "Vexoria sitesinde kayıt olduğun hesabı kullan." }, color = Muted, fontSize = 13.sp)
                     TextButton(onClick = { uriHandler.openUri(VEXORIA_SITE_URL) }, contentPadding = PaddingValues(0.dp)) {
-                        Text(when (language) { AppLanguage.ENGLISH -> "Register at: site.vexoriamc.xyz"; AppLanguage.Azerbaijan -> "Qeydiyyat saytı: site.vexoriamc.xyz"; AppLanguage.Turkish -> "Kayıt ol: site.vexoriamc.xyz" }, color = Purple, fontSize = 12.sp)
+                        Text(when (language) { AppLanguage.ENGLISH -> "Register at: abdullayevvaqif045-code.github.io/VexoriaLauncher"; AppLanguage.Azerbaijan -> "Qeydiyyat saytı: abdullayevvaqif045-code.github.io/VexoriaLauncher"; AppLanguage.Turkish -> "Kayıt ol: abdullayevvaqif045-code.github.io/VexoriaLauncher" }, color = Purple, fontSize = 12.sp)
                     }
                     OutlinedTextField(
                         value = username, onValueChange = { username = it },
