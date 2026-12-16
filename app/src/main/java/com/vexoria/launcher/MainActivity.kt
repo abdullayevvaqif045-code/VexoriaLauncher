@@ -75,8 +75,6 @@ private fun VexoriaApp() {
             }
         }
     }
-    var showAdminLogin by remember { mutableStateOf(false) }
-    var adminToken by remember { mutableStateOf<String?>(null) }
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Purple,
         background = Night,
@@ -87,24 +85,22 @@ private fun VexoriaApp() {
     )) {
         when {
             !authChecked -> Box(Modifier.fillMaxSize().background(Night), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Purple) }
-            adminToken != null -> AdminThemePanel(token = adminToken!!, onLogout = { adminToken = null; showAdminLogin = false })
-            showAdminLogin -> AdminLoginScreen(onBack = { showAdminLogin = false }, onAuthenticated = { token -> adminToken = token; showAdminLogin = false })
             isLoggedIn -> LauncherHome(language = language, onLanguageChange = { language = it }, onLogout = {
                 prefs.edit().remove("player_token").apply()
                 playerToken = null
                 isLoggedIn = false
             })
-            else -> AuthScreen(language = language, onLanguageChange = { language = it }, onContinue = { token ->
+            else -> AuthScreen(onContinue = { token ->
                 prefs.edit().putString("player_token", token).apply()
                 playerToken = token
                 isLoggedIn = true
-            }, onAdminClick = { showAdminLogin = true })
+            })
         }
     }
 }
 
 @Composable
-private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onContinue: (String) -> Unit, onAdminClick: () -> Unit) {
+private fun AuthScreen(onContinue: (String) -> Unit) {
     var registerMode by remember { mutableStateOf(false) }
     var minecraftName by remember { mutableStateOf("") }
     var discordName by remember { mutableStateOf("") }
@@ -131,7 +127,6 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                 modifier = Modifier.size(100.dp)
             )
             Spacer(Modifier.height(12.dp))
-            LanguagePicker(language = language, onLanguageChange = onLanguageChange)
             Spacer(Modifier.height(10.dp))
             Text("VEXORIA", fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
             Text("MINECRAFT JAVA LAUNCHER", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
@@ -232,12 +227,6 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                         Text(if (registerMode) "Artıq hesabın var? Daxil ol" else "Hesabın yoxdur? Qeydiyyatdan keç")
                     }
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            TextButton(onClick = onAdminClick) {
-                Icon(Icons.Default.AdminPanelSettings, null, modifier = Modifier.size(17.dp))
-                Spacer(Modifier.width(7.dp))
-                Text("ADMIN GİRİŞİ", fontWeight = FontWeight.Bold)
             }
         }
     }
