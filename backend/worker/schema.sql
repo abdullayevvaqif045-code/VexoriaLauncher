@@ -32,3 +32,16 @@ CREATE TABLE IF NOT EXISTS settings (
   updated_by TEXT NOT NULL,
   updated_at INTEGER NOT NULL
 );
+
+-- Player accounts created through the Vexoria website.
+CREATE TABLE IF NOT EXISTS players (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  minecraft_name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  discord_name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_players_username ON players(username);
+CREATE INDEX IF NOT EXISTS idx_players_created_at ON players(created_at);
