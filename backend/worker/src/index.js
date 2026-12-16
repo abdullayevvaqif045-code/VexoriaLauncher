@@ -110,9 +110,44 @@ export default {
         const token = await sign({ sub: row.id, username: row.username, role: row.role, permissions, exp: Date.now() + 8 * 60 * 60 * 1000 }, env.JWT_SECRET);
         return json({ token, profile: { username: row.username, minecraftName: row.minecraft_name, role: row.role, permissions } });
       }
+      // Public player account registration and login for site.vexoriamc.xyz.
+      if (path === "/api/player/register" && request.method === "POST") {
+        const b = await request.json();
+        const minecraftName = String(b.minecraftName || "").trim();
+        const discordName = String(b.discordName || "").trim();
+        const username = String(b.username || "").trim().toLowerCase();
+        const password = String(b.password || "");
+        if (!/^[A-Za-z0-9_]{3,16}$/.test(minecraftName)) return fail("Minecraft adı 3-16 simvol olmalı və yalnız hərf, rəqəm, _ qəbul edilir.");
+        if (discordName.length < 2 || discordName.length > 64) return fail("Discord adı 2-64 simvol olmalıdır.");
+        if (!/^[a-z0-9_]{3,24}$/.test(username)) return fail("Sayt istifadəçi adı 3-24 simvol olmalı, kiçik hərf, rəqəm və _ istifadə etməlidir.");
+        if (password.length < 10 || password.length > 128) return fail("Şifrə 10-128 simvol arasında olmalıdır.");
+        const c = await passwordHash(password);
+        try {
+          const result = await env.DB.prepare("INSERT INTO players (minecraft_name, discord_name, username, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(minecraftName, discordName, username, c.hash, c.salt, Date.now()).run();
+          return json({ ok: true, playerId: result.meta.last_row_id, message: "Qeydiyyat tamamlandı. İndi daxil ola bilərsən." }, 201);
+        } catch {
+          return fail("Bu sayt istifadəçi adı, Minecraft adı və ya Discord adı artıq qeydiyyatdadır.", 409);
+        }
+      }
+      if (path === "/api/player/login" && request.method === "POST") {
+        const b = await request.json();
+        const username = String(b.username || "").trim().toLowerCase();
+        const password = String(b.password || "");
+        if (!username || !password) return fail("İstifadəçi adı və şifrə tələb olunur.");
+        const row = await env.DB.prepare("SELECT * FROM players WHERE username=?").bind(username).first();
+        if (!row || !(await verifyPassword(password, row.password_salt, row.password_hash))) return fail("İstifadəçi adı və ya şifrə yanlışdır.", 401);
+        const token = await sign({ sub: row.id, username: row.username, role: "PLAYER", exp: Date.now() + 30 * 24 * 60 * 60 * 1000 }, env.JWT_SECRET);
+        return json({ token, profile: { id: row.id, minecraftName: row.minecraft_name, discordName: row.discord_name, username: row.username } });
+      }
       const user = await auth(request, env);
       if (!user) return fail("Giriş tələb olunur.", 401);
 
+      if (path === "/api/admin/players" && request.method === "GET") {
+        if (user.role !== "OWNER") return fail("Oyunçu məlumatlarını yalnız Owner görə bilər.", 403);
+        const { results } = await env.DB.prepare("SELECT id, minecraft_name, discord_name, username, created_at FROM players ORDER BY created_at DESC LIMIT 500").all();
+        return json({ players: results });
+      }
       if (path === "/api/admin/me" && request.method === "GET") return json({ username: user.username, role: user.role, permissions: user.permissions });
       if (path === "/api/admin/ai-key-status" && request.method === "GET") {
         if (user.role !== "OWNER") return fail("Yalnız Owner AI açarını idarə edə bilər.", 403);
