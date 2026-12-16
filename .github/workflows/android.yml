@@ -1,4 +1,4 @@
-name: VexoriaLauncher Android Build and Release
+name: VexoriaLauncher Engine Migration and Build
 
 on:
   push:
@@ -9,34 +9,121 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  migrate-and-build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout VexoriaLauncher
         uses: actions/checkout@v4
-      - name: Set up JDK 17
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checkout KarabakhLauncher2 source
+        uses: actions/checkout@v4
+        with:
+          repository: abdullayevvaqif045-code/KarabakhLauncher2
+          ref: main
+          path: karabakh-source
+
+      - name: Keep Vexoria V logo
+        run: |
+          mkdir -p /tmp/vexoria-brand
+          cp app/src/main/res/drawable/vexoria_logo.xml /tmp/vexoria-brand/vexoria_logo.xml
+
+      - name: Migrate launcher engine and modules
+        run: |
+          rsync -a karabakh-source/ ./ \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='*.jks' \
+            --exclude='*.keystore' \
+            --exclude='*.p12' \
+            --exclude='*.pfx' \
+            --exclude='*.key' \
+            --exclude='.env' \
+            --exclude='**/legal/' \
+            --exclude='**/legal-docs/' \
+            --exclude='**/legal-docs.*' \
+            --exclude='ZalithLauncher/gradle.properties'
+
+          mkdir -p ZalithLauncher/src/main/res/drawable
+          cp /tmp/vexoria-brand/vexoria_logo.xml ZalithLauncher/src/main/res/drawable/ic_launcher_foreground.xml
+
+          cat > ZalithLauncher/gradle.properties <<'EOF'
+launcher_name=VexoriaMC Launcher (Unofficial Modified Version)
+launcher_app_name=VexoriaLauncher
+launcher_short_name=Vexoria
+url_home=https://github.com/abdullayevvaqif045-code/VexoriaLauncher
+launcher_version_code=100
+launcher_version_name=1.0.0
+EOF
+
+          cat > README.md <<'EOF'
+# VexoriaLauncher
+
+VexoriaLauncher is an unofficial modified Android launcher based on the open-source KarabakhLauncher2 project.
+
+- App name: VexoriaLauncher
+- Branding: original Vexoria white V logo retained
+- Launcher engine and Android modules: migrated from KarabakhLauncher2
+- Main source: https://github.com/abdullayevvaqif045-code/KarabakhLauncher2
+
+This is an unofficial modified version and is not affiliated with the upstream project authors. Copyright notices and applicable open-source license files are retained. This project is distributed under GPL-3.0 where applicable.
+
+The upstream project's proprietary User Agreement and Privacy Policy documents are not included.
+EOF
+
+      - name: Commit migrated source into VexoriaLauncher
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Migrate KarabakhLauncher2 engine into VexoriaLauncher"
+            git push origin HEAD:main
+          else
+            echo "No migration changes to commit."
+          fi
+
+      - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Build APK
-        run: gradle assembleDebug
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk 'app/build/outputs/apk/debug/VexoriaLauncher v1.0.0.apk'
+
+      - name: Build VexoriaLauncher APK
+        run: |
+          STORE_PASS="$(openssl rand -hex 24)"
+          KEY_PASS="$(openssl rand -hex 24)"
+          ./gradlew :ZalithLauncher:assembleDebug --no-daemon \
+            -Pdefault_store_password="$STORE_PASS" \
+            -Pdefault_key_password="$KEY_PASS"
+
+      - name: Prepare APK
+        run: |
+          APK="$(find ZalithLauncher/build/outputs/apk -type f -name '*.apk' | head -n 1)"
+          test -n "$APK"
+          cp "$APK" VexoriaLauncher-v1.0.0.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: VexoriaLauncher-v1.0.0
-          path: app/build/outputs/apk/debug/VexoriaLauncher v1.0.0.apk
+          path: VexoriaLauncher-v1.0.0.apk
           if-no-files-found: error
+
       - name: Publish VexoriaLauncher 1.0.0 release
         if: github.ref == 'refs/heads/main'
         uses: ncipollo/release-action@v1
         with:
           tag: v1.0.0
           name: VexoriaLauncher 1.0.0
-          artifacts: app/build/outputs/apk/debug/VexoriaLauncher v1.0.0.apk
+          artifacts: VexoriaLauncher-v1.0.0.apk
           generateReleaseNotes: true
           allowUpdates: true
