@@ -37,3 +37,21 @@ The Owner username is preconfigured as `45_abdullayefff0`. The first Owner passw
 
 ## Permission names
 Suggested permissions: `admins.read`, `chat.announce`, `server.status`, `server.manage`.
+
+## Player website accounts
+
+The Worker now supports public player registration/login:
+- `POST /api/player/register` with `minecraftName`, `discordName`, `username`, `password`.
+- `POST /api/player/login` with `username`, `password`; returns a 30-day bearer token and profile.
+- `GET /api/admin/players` (Owner only) lists player Minecraft names, Discord names, site usernames and registration dates. Passwords and password hashes are never returned.
+- Passwords are PBKDF2-SHA256 hashes with per-account random salts.
+
+The static website page is in `site/index.html`. It uses `https://api.vexoriamc.xyz` as its API origin. Before publishing the page, configure that hostname as a custom domain/route for this Worker in Cloudflare, or change the `API_BASE` constant in `site/index.html` to the actual Worker URL.
+
+## Applying the database update
+
+For an existing D1 database, apply the updated `schema.sql` using Wrangler or the Cloudflare dashboard. The added `players` table is created with `IF NOT EXISTS`, so it preserves existing admin and settings records.
+
+## Publishing the website
+
+Deploy the contents of the `site/` directory to Cloudflare Pages with `site` as the project root/output directory. Set the Worker API custom domain to `api.vexoriamc.xyz` and point `site.vexoriamc.xyz` to the Pages project. Do not put account records, passwords, API secrets, or D1 exports in GitHub.
