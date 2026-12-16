@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -51,8 +52,29 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun VexoriaApp() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("vexoria_launcher", android.content.Context.MODE_PRIVATE) }
+    var playerToken by remember { mutableStateOf(prefs.getString("player_token", null)) }
+    var authChecked by remember { mutableStateOf(playerToken == null) }
     var isLoggedIn by remember { mutableStateOf(false) }
     var language by remember { mutableStateOf(AppLanguage.ENGLISH) }
+    LaunchedEffect(playerToken) {
+        if (playerToken == null) {
+            isLoggedIn = false
+            authChecked = true
+        } else {
+            try {
+                playerMeRequest(playerToken!!)
+                isLoggedIn = true
+            } catch (_: Exception) {
+                prefs.edit().remove("player_token").apply()
+                playerToken = null
+                isLoggedIn = false
+            } finally {
+                authChecked = true
+            }
+        }
+    }
     var showAdminLogin by remember { mutableStateOf(false) }
     var adminToken by remember { mutableStateOf<String?>(null) }
     MaterialTheme(colorScheme = darkColorScheme(
@@ -64,16 +86,25 @@ private fun VexoriaApp() {
         onSurface = Color.White
     )) {
         when {
+            !authChecked -> Box(Modifier.fillMaxSize().background(Night), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Purple) }
             adminToken != null -> AdminThemePanel(token = adminToken!!, onLogout = { adminToken = null; showAdminLogin = false })
             showAdminLogin -> AdminLoginScreen(onBack = { showAdminLogin = false }, onAuthenticated = { token -> adminToken = token; showAdminLogin = false })
-            isLoggedIn -> LauncherHome(language = language, onLanguageChange = { language = it }, onLogout = { isLoggedIn = false })
-            else -> AuthScreen(language = language, onLanguageChange = { language = it }, onContinue = { isLoggedIn = true }, onAdminClick = { showAdminLogin = true })
+            isLoggedIn -> LauncherHome(language = language, onLanguageChange = { language = it }, onLogout = {
+                prefs.edit().remove("player_token").apply()
+                playerToken = null
+                isLoggedIn = false
+            })
+            else -> AuthScreen(language = language, onLanguageChange = { language = it }, onContinue = { token ->
+                prefs.edit().putString("player_token", token).apply()
+                playerToken = token
+                isLoggedIn = true
+            }, onAdminClick = { showAdminLogin = true })
         }
     }
 }
 
 @Composable
-private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onContinue: () -> Unit, onAdminClick: () -> Unit) {
+private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onContinue: (String) -> Unit, onAdminClick: () -> Unit) {
     var registerMode by remember { mutableStateOf(false) }
     var minecraftName by remember { mutableStateOf("") }
     var discordName by remember { mutableStateOf("") }
@@ -168,7 +199,7 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                                             if (result.optString("token").isBlank()) throw IllegalStateException("Server giriş tokeni qaytarmadı.")
                                             password = ""
                                             message = "Giriş uğurludur. Vexoria-ya xoş gəldin!"
-                                            onContinue()
+                                            onContinue(result.getString("token"))
                                         }
                                     } catch (e: Exception) {
                                         message = e.message ?: "Sorğu alınmadı. Server bağlantısını yoxla."
@@ -229,6 +260,22 @@ private suspend fun playerRegisterRequest(minecraftName: String, discordName: St
         val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
         val result = if (raw.isBlank()) JSONObject() else JSONObject(raw)
         if (code !in 200..299) throw IllegalStateException(result.optString("error", "Qeydiyyat alınmadı: HTTP $code"))
+        result
+    } finally { connection.disconnect() }
+}
+
+private suspend fun playerMeRequest(token: String): JSONObject = withContext(Dispatchers.IO) {
+    val connection = (URL(ADMIN_API_BASE_URL.trimEnd('/') + "/api/player/me").openConnection() as HttpURLConnection)
+    try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 10000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("Authorization", "Bearer $token")
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        val result = if (raw.isBlank()) JSONObject() else JSONObject(raw)
+        if (code !in 200..299) throw IllegalStateException(result.optString("error", "Sessiya bitib. Yenidən daxil ol."))
         result
     } finally { connection.disconnect() }
 }
