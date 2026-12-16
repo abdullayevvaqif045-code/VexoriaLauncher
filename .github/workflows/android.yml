@@ -48,6 +48,8 @@ jobs:
 
           mkdir -p ZalithLauncher/src/main/res/drawable
           cp /tmp/vexoria-brand/vexoria_logo.xml ZalithLauncher/src/main/res/drawable/ic_launcher_foreground.xml
+          sed -i 's/rootProject.name = "KarabakhLauncher"/rootProject.name = "VexoriaLauncher"/' settings.gradle.kts
+          chmod +x gradlew
 
           cat > ZalithLauncher/gradle.properties <<'EOF'
           launcher_name=VexoriaMC Launcher (Unofficial Modified Version)
