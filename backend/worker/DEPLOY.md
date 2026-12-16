@@ -1,47 +1,35 @@
-# Vexoria backend — aktivləşdirmə
+# Vexoria hesab API-si — aktivləşdirmə
 
-Bu qovluq Cloudflare Worker + D1 backend-idir. GitHub Pages yalnız saytı yayımlayır; qeydiyyat, giriş, admin hesabları və tema məlumatları üçün Worker və D1 mütləq lazımdır.
+Launcher daxilində qeydiyyat və giriş Cloudflare Worker + D1 API-si ilə işləyir. Ayrı qeydiyyat saytı yoxdur.
 
-## 1. D1 bazası
+## Lazım olan Cloudflare quraşdırması
 
-1. Cloudflare panelində **Workers & Pages → D1 SQL Database** bölməsindən `vexoria-admin` adlı baza yarat.
-2. Bazanın **Database ID** dəyərini götür.
-3. `wrangler.toml` faylında `database_id = "REPLACE_WITH_D1_DATABASE_ID"` yerinə həmin ID-ni yaz.
-4. D1 bazasının SQL bölməsində `schema.sql` faylının bütün məzmununu icra et.
+1. Cloudflare hesabında **Workers & Pages → D1 SQL Database** bölməsindən `vexoria-admin` adlı D1 bazası yarat.
+2. Bazanın Database ID-sini götür və `wrangler.toml` faylındakı `REPLACE_WITH_D1_DATABASE_ID` yerinə yaz.
+3. D1 SQL bölməsində `schema.sql` faylının bütün SQL məzmununu icra et.
+4. Worker üçün bu dəyərləri **Settings → Variables and Secrets** bölməsində Secret kimi əlavə et:
+   - `OWNER_PASSWORD` — Owner paneli üçün yeni və unikal şifrə.
+   - `JWT_SECRET` — uzun, təsadüfi imza açarı.
+   - `AI_ENCRYPTION_KEY` — yalnız AI funksiyasını aktivləşdirəcəksənsə, Base64 formatında 32 baytlıq açar.
+5. `backend/worker` qovluğundan Wrangler ilə Worker-i deploy et.
+6. Worker URL-ni `https://api.vexoriamc.xyz` ünvanına bağla (Cloudflare-də bu hostname sənin zonana aid olmalıdır). Əgər başqa Worker URL istifadə edirsənsə, `MainActivity.kt` daxilində `ADMIN_API_BASE_URL` dəyərini həmin HTTPS URL ilə dəyiş və APK-nı yenidən build et.
 
-## 2. Worker sirləri
+**Heç bir parol, token və ya API sirrini GitHub-a commit etmə və söhbətdə paylaşma.**
 
-Worker üçün bu sirləri Cloudflare panelində **Settings → Variables and Secrets** bölməsindən Secret kimi əlavə et:
+## API yoxlaması
 
-- `OWNER_PASSWORD` — Owner panelinə giriş üçün yeni, unikal şifrə.
-- `JWT_SECRET` — uzun, təsadüfi imza açarı.
-- `AI_ENCRYPTION_KEY` — yalnız Vexoria AI istifadə ediləcəksə, Base64 formatında 32 baytlıq açar.
+Brauzerdə `https://api.vexoriamc.xyz/api/health` aç. `ok: true` cavabı gəlməlidir.
 
-Heç bir şifrəni və API açarını GitHub faylına, APK-ya və ya açıq repoya yazma. Onları söhbətdə də paylaşma. `OWNER_USERNAME` dəyəri `wrangler.toml` içində əvvəlcədən göstərilib.
+## Launcher hesab sistemi
 
-## 3. Worker yayımlanması
+- Qeydiyyat launcher daxilindədir: Minecraft adı, Discord adı, istifadəçi adı və şifrə.
+- Giriş launcher daxilində istifadəçi adı və şifrə ilə edilir.
+- Şifrələr serverdə PBKDF2 ilə hash olunur; düz şifrə bazada saxlanmır.
+- Girişdən sonra sessiya tokeni Android-in tətbiqə məxsus yaddaşında saxlanır.
+- Tətbiq açılanda token `/api/player/me` endpoint-i ilə yoxlanır; vaxtı bitmiş və ya etibarsız sessiya silinir.
+- Çıxış edəndə saxlanmış token silinir.
+- Təkrar istifadə olunan Minecraft adı, Discord adı və istifadəçi adı qəbul edilmir.
 
-1. Cloudflare hesabında Workers üçün layihə yarat və bu qovluğu Worker mənbəyi kimi seç.
-2. `wrangler.toml` faylındakı D1 binding-in `DB` adı ilə uyğun olduğuna bax.
-3. Worker-i yayımla.
-4. Worker-ə `api.vexoriamc.xyz` custom domain-i bağla. Bu domeni istifadə etməyəcəksənsə, Worker-in verdiyi `workers.dev` URL-ni seç və aşağıdakı API ünvanlarını həmin URL ilə eyni et:
-   - `site/index.html` içində `API_BASE`
-   - `app/src/main/java/com/vexoria/launcher/MainActivity.kt` içində `ADMIN_API_BASE_URL`
+## Vacib
 
-## 4. Yoxlama
-
-Brauzerdə `https://api.vexoriamc.xyz/api/health` aç. Cavabda `{"ok":true,...}` görünməlidir.
-
-Sonra GitHub Pages saytında test hesabı yarat və həmin hesabla launcher-dən daxil ol. Eyni Minecraft adı, Discord adı və sayt istifadəçi adı ikinci dəfə istifadə edilə bilməz.
-
-## 5. GitHub Pages və APK
-
-- Pages ünvanı: `https://abdullayevvaqif045-code.github.io/VexoriaLauncher/`
-- GitHub Actions `pages.yml` saytı avtomatik yayımlayır.
-- `android.yml` APK build edir və Release yaradır.
-
-**Qeyd:** Hazırkı Android workflow debug APK yaradır. Bu, test və əl ilə quraşdırma üçündür; Play Store və ya geniş ictimai yayım üçün ayrıca release signing açarları ilə imzalanmış build hazırlanmalıdır.
-
-## Hazırda tamamlanmayan oyun funksiyaları
-
-Launcher interfeysi və hesab/admin backend-i Minecraft Java oyun mühərrikinin özü deyil. Java runtime, versiya endirmə, kitabxana/assets quraşdırılması və oyunun real başladılması bu repoda ayrıca tamamlanmalıdır. Mod/skin/control bölmələrinin bir hissəsi hələ interfeys və önizləmə səviyyəsindədir.
+GitHub Actions APK-nı uğurla qura bilər, amma bu, Cloudflare hesabında D1 yaratmır və Worker-i sənin adından yayımlamır. API deploy edilməyənədək qeydiyyat/giriş real serverə qoşula bilməz.
