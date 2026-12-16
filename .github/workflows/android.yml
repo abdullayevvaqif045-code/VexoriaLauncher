@@ -23,11 +23,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Build APK
         run: gradle assembleDebug
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk 'app/build/outputs/apk/debug/VexoriaLauncher v1.0.0.apk'
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VexoriaLauncher-1.0.1
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: VexoriaLauncher-v1.0.0
+          path: app/build/outputs/apk/debug/VexoriaLauncher v1.0.0.apk
           if-no-files-found: error
       - name: Publish VexoriaLauncher 1.0.1 release
         if: github.ref == 'refs/heads/main'
@@ -35,6 +37,6 @@ jobs:
         with:
           tag: v1.0.1
           name: VexoriaLauncher 1.0.1
-          artifacts: app/build/outputs/apk/debug/app-debug.apk
+          artifacts: app/build/outputs/apk/debug/VexoriaLauncher v1.0.0.apk
           generateReleaseNotes: true
           allowUpdates: true
