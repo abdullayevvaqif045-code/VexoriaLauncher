@@ -190,10 +190,12 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                                 scope.launch {
                                     try {
                                         if (registerMode) {
-                                            playerRegisterRequest(minecraftName.trim(), discordName.trim(), username.trim(), password)
+                                            val result = playerRegisterRequest(minecraftName.trim(), discordName.trim(), username.trim(), password)
+                                            val token = result.optString("token")
+                                            if (token.isBlank()) throw IllegalStateException("Qeydiyyat tamamlandı, amma server giriş tokeni qaytarmadı.")
                                             password = ""
-                                            registerMode = false
-                                            message = "Qeydiyyat uğurludur. İndi hesabına daxil ol."
+                                            message = "Qeydiyyat uğurludur. Vexoria-ya xoş gəldin!"
+                                            onContinue(token)
                                         } else {
                                             val result = playerLoginRequest(username.trim(), password)
                                             if (result.optString("token").isBlank()) throw IllegalStateException("Server giriş tokeni qaytarmadı.")
