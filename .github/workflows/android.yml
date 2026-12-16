@@ -150,6 +150,7 @@ jobs:
           KEY_PASS="$(openssl rand -hex 24)"
           keytool -genkeypair -v \
             -keystore ZalithLauncher/zalith_launcher_debug.jks \
+            -storetype JKS \
             -storepass "$STORE_PASS" \
             -keypass "$KEY_PASS" \
             -alias movtery_zalith_debug \
