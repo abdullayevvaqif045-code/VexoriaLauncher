@@ -1,6 +1,9 @@
 name: Validate Amethyst Minecraft Java engine
 
 on:
+  push:
+    paths:
+      - '.github/workflows/amethyst-engine.yml'
   workflow_dispatch:
 
 permissions:
