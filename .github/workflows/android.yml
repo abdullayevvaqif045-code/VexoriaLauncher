@@ -31,12 +31,12 @@ jobs:
           name: VexoriaLauncher-v1.0.0
           path: app/build/outputs/apk/debug/VexoriaLauncher v1.0.0.apk
           if-no-files-found: error
-      - name: Publish VexoriaLauncher 1.0.1 release
+      - name: Publish VexoriaLauncher 1.0.0 release
         if: github.ref == 'refs/heads/main'
         uses: ncipollo/release-action@v1
         with:
-          tag: v1.0.1
-          name: VexoriaLauncher 1.0.1
+          tag: v1.0.0
+          name: VexoriaLauncher 1.0.0
           artifacts: app/build/outputs/apk/debug/VexoriaLauncher v1.0.0.apk
           generateReleaseNotes: true
           allowUpdates: true
