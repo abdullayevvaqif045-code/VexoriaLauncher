@@ -146,6 +146,20 @@ export default {
       const user = await auth(request, env);
       if (!user) return fail("Giriş tələb olunur.", 401);
 
+      if (path === "/api/player/me" && request.method === "GET") {
+        if (user.role !== "PLAYER") return fail("Bu endpoint oyunçu hesabı üçündür.", 403);
+        const player = await env.DB.prepare("SELECT id, minecraft_name, discord_name, username, created_at FROM players WHERE id=?")
+          .bind(Number(user.sub)).first();
+        if (!player) return fail("Oyunçu hesabı tapılmadı.", 401);
+        return json({ profile: {
+          id: player.id,
+          minecraftName: player.minecraft_name,
+          discordName: player.discord_name,
+          username: player.username,
+          createdAt: player.created_at
+        } });
+      }
+
       if (path === "/api/admin/players" && request.method === "GET") {
         if (user.role !== "OWNER") return fail("Oyunçu məlumatlarını yalnız Owner görə bilər.", 403);
         const { results } = await env.DB.prepare("SELECT id, minecraft_name, discord_name, username, created_at FROM players ORDER BY created_at DESC LIMIT 500").all();
