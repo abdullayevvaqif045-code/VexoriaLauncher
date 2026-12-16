@@ -125,7 +125,8 @@ export default {
         try {
           const result = await env.DB.prepare("INSERT INTO players (minecraft_name, discord_name, username, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
             .bind(minecraftName, discordName, username, c.hash, c.salt, Date.now()).run();
-          return json({ ok: true, playerId: result.meta.last_row_id, message: "Qeydiyyat tamamlandı. İndi daxil ola bilərsən." }, 201);
+          const token = await sign({ sub: result.meta.last_row_id, username, role: "PLAYER", exp: Date.now() + 30 * 24 * 60 * 60 * 1000 }, env.JWT_SECRET);
+          return json({ ok: true, playerId: result.meta.last_row_id, token, message: "Qeydiyyat tamamlandı." }, 201);
         } catch (error) {
           if (/UNIQUE constraint failed/i.test(String(error?.message || error))) {
             return fail("Bu sayt istifadəçi adı, Minecraft adı və ya Discord adı artıq qeydiyyatdadır.", 409);
