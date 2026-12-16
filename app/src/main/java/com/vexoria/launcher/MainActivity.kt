@@ -118,7 +118,7 @@ private fun AuthScreen(language: AppLanguage, onLanguageChange: (AppLanguage) ->
                     OutlinedTextField(
                         value = username, onValueChange = { username = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text(when (language) { AppLanguage.ENGLISH -> "Username or email"; AppLanguage.Azerbaijan -> "İstifadəçi adı və ya e-poçt"; AppLanguage.Turkish -> "Kullanıcı adı veya e-posta" }) },
+                        label = { Text(when (language) { AppLanguage.ENGLISH -> "Username"; AppLanguage.Azerbaijan -> "İstifadəçi adı"; AppLanguage.Turkish -> "Kullanıcı adı" }) },
                         leadingIcon = { Icon(Icons.Default.Person, null) },
                         shape = RoundedCornerShape(14.dp)
                     )
